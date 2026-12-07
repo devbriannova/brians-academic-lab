@@ -1,0 +1,50 @@
+import { initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+import { getAuth } from "firebase-admin/auth";
+import { INITIAL_SERVICES, BRAND, INITIAL_CONTENT } from "../src/catalog.js";
+const projectId = process.env.GCLOUD_PROJECT;
+if (!projectId)
+  throw new Error("Set GCLOUD_PROJECT to your Firebase project ID.");
+if (process.env.FIRESTORE_EMULATOR_HOST && !projectId.startsWith("demo-"))
+  throw new Error("Use a demo- project ID with emulators.");
+initializeApp({ projectId });
+const [action, uid] = process.argv.slice(2);
+if (action === "admin") {
+  if (!uid) throw new Error("Supply the UID of an existing owner account.");
+  const auth = getAuth(),
+    record = await auth.getUser(uid);
+  await auth.setCustomUserClaims(uid, { ...record.customClaims, admin: true });
+  console.log(
+    "Administrator claim granted. Sign out and sign back in to refresh access.",
+  );
+} else if (action === "revoke-admin") {
+  if (!uid) throw new Error("Supply the staff UID.");
+  const auth = getAuth(),
+    record = await auth.getUser(uid);
+  await auth.setCustomUserClaims(uid, { ...record.customClaims, admin: false });
+  await auth.revokeRefreshTokens(uid);
+  console.log(
+    "Administrator claim removed. Existing ID tokens can remain valid for up to one hour.",
+  );
+} else if (!action || action === "seed") {
+  const db = getFirestore();
+  let created = 0;
+  for (const service of INITIAL_SERVICES) {
+    const { id, ...data } = service;
+    const ref = db.doc(`services/${id}`);
+    if (!(await ref.get()).exists) {
+      await ref.create(data);
+      created++;
+    }
+  }
+  for (const [key, data] of Object.entries({
+    settings: BRAND,
+    content: INITIAL_CONTENT,
+  })) {
+    const ref = db.doc(`public/${key}`);
+    if (!(await ref.get()).exists) await ref.create(data);
+  }
+  console.log(
+    `Seed complete: ${created} missing services created. Existing business settings and prices were preserved.`,
+  );
+} else throw new Error("Actions: seed, admin <UID>, revoke-admin <UID>.");

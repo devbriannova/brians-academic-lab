@@ -1,0 +1,19 @@
+rules_version = '2';
+service firebase.storage {
+ match /b/{bucket}/o {
+  match /orders/{uid}/{orderId}/{fileId} {
+   function reservation() { return firestore.get(/databases/(default)/documents/uploads/$(fileId)).data; }
+   function draft() { return firestore.get(/databases/(default)/documents/drafts/$(orderId)).data; }
+   allow create: if resource == null && request.auth != null && request.auth.uid == uid
+    && reservation().uid == uid && reservation().orderId == orderId
+    && reservation().status == 'pending'
+    && draft().phase == 'draft' && draft().uid == uid && draft().expiresAt > request.time
+    && request.resource.size > 0 && request.resource.size <= 12 * 1024 * 1024
+    && request.resource.size == reservation().size
+    && request.resource.contentType.matches('application/(pdf|msword|vnd.openxmlformats-officedocument.wordprocessingml.document|vnd.ms-excel|vnd.openxmlformats-officedocument.spreadsheetml.sheet|vnd.ms-powerpoint|vnd.openxmlformats-officedocument.presentationml.presentation|octet-stream)|image/(jpeg|png)');
+   // No overwrite, deletion or direct reading; server validation and short-lived downloads only.
+   allow read, update, delete: if false;
+  }
+  match /{path=**} { allow read, write: if false; }
+ }
+}

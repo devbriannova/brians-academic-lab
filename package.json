@@ -1,0 +1,33 @@
+{
+  "name": "dev-brian-digital-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test test/*.test.mjs",
+    "seed": "node scripts/seed.mjs",
+    "emulators": "firebase emulators:start --project demo-digital-lab",
+    "test:rules": "node --test test/security.emulator.mjs",
+    "configure:firebase": "node scripts/configure-firebase.mjs"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0",
+    "lucide": "^1.88.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase-admin": "^14.5.1",
+    "firebase-tools": "^15.38.1",
+    "vite": "^8.4.1"
+  },
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.13.6",
+    "tar": "^8.1.4"
+  }
+}
