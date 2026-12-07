@@ -14,6 +14,7 @@ import {
   MapPin,
   MessageCircle,
   ShieldCheck,
+  BadgeCheck,
   Sparkles,
   FileText,
   CodeXml,
@@ -68,6 +69,7 @@ const icons = {
   MapPin,
   MessageCircle,
   ShieldCheck,
+  BadgeCheck,
   Sparkles,
   FileText,
   CodeXml,
@@ -193,8 +195,16 @@ function toast(message, error = false) {
 function hydrate() {
   createIcons({ icons, attrs: { "stroke-width": 1.7 } });
 }
+function webpageMessage(message, sender = "") {
+  return `👋 Hello Dev Brian!\n🌐 I'm contacting you from the DEV BRIAN DIGITAL LAB webpage.\n👤 Name: ${sender || user?.displayName || "I'll introduce myself in this chat"}\n💬 ${message}\n✨ Thank you — looking forward to your reply!`;
+}
+function ownerProfile() {
+  const photo = String(settings.profilePhotoUrl || "");
+  const safePhoto = /^https:\/\//i.test(photo) && !/[<>"']/.test(photo);
+  return `<article class="panel owner-profile"><div class="profile-avatar">${safePhoto ? `<img src="${esc(photo)}" alt="${esc(settings.profileName || settings.owner)} profile photo" loading="lazy" referrerpolicy="no-referrer">` : `<span aria-label="Profile photo not added">${esc((settings.profileName || settings.owner || "B").slice(0, 1))}</span>`}</div><div><span class="eyebrow">MEET THE FOUNDER</span><h2>${esc(settings.profileName || settings.owner)}</h2>${settings.ownerVerified === true && settings.ownerAccountEmail === "devbriannova@gmail.com" ? `<span class="verified-badge" title="Designated owner account verified by Firebase">${icon("badge-check")} Verified owner</span>` : '<span class="muted fineprint">Founder · account verification pending</span>'}<p>${esc(settings.profileBio || "")}</p><a href="mailto:devbriannova@gmail.com">devbriannova@gmail.com</a></div></article>`;
+}
 function wa(message, label = "WhatsApp enquiry", cls = "btn ghost") {
-  const link = whatsappLink(settings.whatsapp, message);
+  const link = whatsappLink(settings.whatsapp, webpageMessage(message));
   return link
     ? `<a class="${cls}" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${icon("message-circle")}${esc(label)}</a>`
     : `<button class="${cls}" data-action="unconfigured-contact" type="button">${icon("message-circle")}${esc(label)}</button>`;
@@ -205,7 +215,7 @@ function badge(status) {
 function shell() {
   const signed = user && !user.isAnonymous;
   $("#app").innerHTML =
-    `<header class="header"><div class="container nav-wrap"><a href="#/" class="brand" aria-label="Dev Brian Digital Lab home"><span class="brand-symbol">${icon("braces")}</span><span><strong>${settings.name === BRAND.name ? 'DEV BRIAN<span class="brand-purple"> DIGITAL LAB</span>' : esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><nav aria-label="Main navigation" class="desktop-nav">${nav.map(([label, path]) => `<a href="#${path}" class="${current() === path ? "active" : ""}">${label}</a>`).join("")}</nav><div class="nav-actions"><button class="icon-btn" data-action="theme" aria-label="Switch to ${theme === "dark" ? "light" : "dark"} theme">${icon(theme === "dark" ? "sun" : "moon")}</button><a href="#/dashboard" class="icon-btn account-link" aria-label="${signed ? "Customer dashboard" : "Sign in"}">${icon("user-round")}</a><a class="btn small primary nav-order" href="#/order">Place an Order ${icon("arrow-up-right")}</a><button class="icon-btn menu-toggle" data-action="menu" aria-label="Toggle navigation" aria-expanded="${menuOpen}">${icon(menuOpen ? "x" : "menu")}</button></div></div><nav aria-label="Mobile navigation" class="mobile-nav ${menuOpen ? "open" : ""}">${[...nav, ["Place an Order", "/order"], ["Customer Dashboard", "/dashboard"]].map(([l, p]) => `<a href="#${p}">${l}</a>`).join("")}</nav></header>${!configured ? `<aside class="setup-strip"><span class="container">${icon("info")} <strong>Setup preview</strong> · Editable sample prices. Firebase is not connected; orders and accounts are unavailable. <a href="#/setup">Setup guide ${icon("arrow-right")}</a></span></aside>` : !catalogReady ? `<aside class="setup-strip"><span class="container">${icon("triangle-alert")} Live service data is unavailable. Ordering stays disabled until the database is ready. <button data-action="reload-data">Retry connection</button></span></aside>` : ""}<main id="main" tabindex="-1"></main><footer class="footer"><div class="container footer-grid"><div><a href="#/" class="brand"><span class="brand-symbol">${icon("braces")}</span><span><strong>${esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><p>Thoughtful digital work.<br>Built around your next big idea.</p><span class="location">${icon("map-pin")} ${esc(settings.location)}</span></div><div><h3>Discover</h3><a href="#/about">About us</a><a href="#/services">Our services</a><a href="#/pricing">Pricing & quotations</a><a href="#/contact">Contact us</a></div><div><h3>Your project</h3><a href="#/order">Place an order</a><a href="#/track">Track your order</a><a href="#/dashboard">Customer dashboard</a><a href="#/terms">Terms of service</a><a href="#/privacy">Privacy policy</a><a href="#/refunds">Cancellation & refunds</a><a href="#/acceptable-use">Acceptable use</a></div><div><h3>Let’s work together</h3><p>${esc(settings.hours || "Business hours: to be configured.")}</p>${wa("Hello, I would like to discuss a project.", "Start a conversation", "btn outline small")}<a href="#/admin" class="staff-link">Staff sign in ${icon("arrow-up-right")}</a></div></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(settings.name)}.</span><span>Designed with clarity. Built for possibility.</span></div></footer><div class="floating-contact">${wa("Hello Dev Brian Digital Lab. I would like to enquire about a service.", "WhatsApp", "floating-wa")}</div>`;
+    `<header class="header"><div class="container nav-wrap"><a href="#/" class="brand" aria-label="Dev Brian Digital Lab home"><span class="brand-symbol">${icon("braces")}</span><span><strong>${settings.name === BRAND.name ? 'DEV BRIAN<span class="brand-purple"> DIGITAL LAB</span>' : esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><nav aria-label="Main navigation" class="desktop-nav">${nav.map(([label, path]) => `<a href="#${path}" class="${current() === path ? "active" : ""}">${label}</a>`).join("")}</nav><div class="nav-actions"><button class="icon-btn" data-action="theme" aria-label="Switch to ${theme === "dark" ? "light" : "dark"} theme">${icon(theme === "dark" ? "sun" : "moon")}</button><a href="#/dashboard" class="icon-btn account-link" aria-label="${signed ? "Customer dashboard" : "Sign in"}">${icon("user-round")}</a><a class="btn small primary nav-order" href="#/order">Place an Order ${icon("arrow-up-right")}</a><button class="icon-btn menu-toggle" data-action="menu" aria-label="Toggle navigation" aria-expanded="${menuOpen}">${icon(menuOpen ? "x" : "menu")}</button></div></div><nav aria-label="Mobile navigation" class="mobile-nav ${menuOpen ? "open" : ""}">${[...nav, ["Place an Order", "/order"], ["Customer Dashboard", "/dashboard"]].map(([l, p]) => `<a href="#${p}">${l}</a>`).join("")}</nav></header>${!configured ? `<aside class="setup-strip"><span class="container">${icon("info")} <strong>Setup preview</strong> · Editable sample prices. Firebase is not connected; orders and accounts are unavailable. <a href="#/setup">Setup guide ${icon("arrow-right")}</a></span></aside>` : !catalogReady ? `<aside class="setup-strip"><span class="container">${icon("triangle-alert")} Live service data is unavailable. Ordering stays disabled until the database is ready. <button data-action="reload-data">Retry connection</button></span></aside>` : ""}<main id="main" tabindex="-1"></main><footer class="footer"><div class="container footer-grid"><div><a href="#/" class="brand"><span class="brand-symbol">${icon("braces")}</span><span><strong>${esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><p>Thoughtful digital work.<br>Built around your next big idea.</p><span class="location">${icon("map-pin")} ${esc(settings.location)}</span></div><div><h3>Discover</h3><a href="#/about">About us</a><a href="#/services">Our services</a><a href="#/pricing">Pricing & quotations</a><a href="#/contact">Contact us</a></div><div><h3>Your project</h3><a href="#/order">Place an order</a><a href="#/track">Track your order</a><a href="#/dashboard">Customer dashboard</a><a href="#/terms">Terms of service</a><a href="#/privacy">Privacy policy</a><a href="#/refunds">Cancellation & refunds</a><a href="#/acceptable-use">Acceptable use</a></div><div><h3>Let’s work together</h3><p>${esc(settings.hours || "Business hours: to be configured.")}</p>${wa("Hello, I would like to discuss a project.", "Start a conversation", "btn outline small")}<a href="#/admin" class="staff-link">Staff sign in ${icon("arrow-up-right")}</a></div></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(settings.name)}.</span><span>Designed with clarity. Built for possibility.</span></div></footer>${!signed && ["/dashboard", "/admin"].includes(current()) ? "" : `<div class="floating-contact">${wa("Hello Dev Brian Digital Lab. I would like to enquire about a service.", "WhatsApp", "floating-wa")}</div>`}`;
 }
 function heading(kicker, title, text = "") {
   return `<div class="page-heading"><span class="eyebrow">${esc(kicker)}</span><h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ""}</div>`;
@@ -214,7 +224,7 @@ function priceNote() {
   return `<div class="notice">${icon("info")}<span>${services.some((s) => s.placeholder) ? "Prices are editable launch placeholders, not confirmed business rates. " : ""}Final quotations may vary with scope. No payment is collected on this website.</span></div>`;
 }
 function cards(list = services) {
-  return `<div class="service-grid">${list.map((s) => `<article class="service-card"><div class="service-top"><span class="service-icon">${icon(s.icon)}</span><span class="service-number">${String(s.sort).padStart(2, "0")}</span></div><h3>${esc(s.name)}</h3><p>${esc(s.description)}</p><div class="service-meta"><span>Starting from <strong>${money(s.startingPrice)}</strong></span>${badge(s.available ? "Available" : "Unavailable")}</div><div class="service-links"><a class="text-link" href="#/order?service=${encodeURIComponent(s.id)}">${s.available ? "Order this service" : "View availability"} ${icon("arrow-up-right")}</a>${wa(`Hello, I would like to enquire about ${s.name}.`, "Enquire", "enquire-link")}</div></article>`).join("")}</div>`;
+  return `<div class="service-grid">${list.map((s) => `<article class="service-card"><div class="service-top"><span class="service-icon">${icon(s.icon)}</span><span class="service-number">${String(s.sort).padStart(2, "0")}</span></div><h3>${esc(s.name)}</h3><p>${esc(s.description)}</p>${s.rating != null ? `<div class="service-rating" aria-label="Owner-set service score ${esc(s.rating)} out of 5">★ ${esc(s.rating)} / 5 <small>Owner-set service score · not customer reviews</small></div>` : `<div class="service-rating muted"><small>No service score published yet</small></div>`}<div class="service-meta"><span>Starting from <strong>${money(s.startingPrice)}</strong></span>${badge(s.available ? "Available" : "Unavailable")}</div><div class="service-links"><a class="text-link" href="#/order?service=${encodeURIComponent(s.id)}">${s.available ? "Order this service" : "View availability"} ${icon("arrow-up-right")}</a>${wa(`Hello, I would like to enquire about ${s.name}.`, "Enquire", "enquire-link")}</div></article>`).join("")}</div>`;
 }
 function home() {
   return `<section class="hero"><div class="container hero-grid"><div class="hero-copy"><span class="eyebrow pill"><span class="live-dot"></span> YOUR DIGITAL PARTNER · KENYA</span><h1>${content.heroHeadline === INITIAL_CONTENT.heroHeadline ? 'Your Ideas.<br>Our Technology.<br><span class="gradient-text">Amazing Results.</span>' : esc(content.heroHeadline)}</h1><p>${esc(content.heroDescription)}</p><div class="button-row"><a class="btn primary" href="#/services">Explore Our Services ${icon("arrow-up-right")}</a><a class="btn outline" href="#/order">Place an Order ${icon("arrow-right")}</a></div><div class="hero-assurance"><span>${icon("shield-check")} Clear communication</span><span>${icon("sparkles")} Thoughtful results</span></div></div><div class="hero-art" aria-label="Digital services illustration"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="art-grid"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="lab-core"><div class="core-inner">${icon("braces")}<span>DEV BRIAN</span><small>DIGITAL LAB</small></div></div><div class="float-card float-doc">${icon("file-text")}<span>Documents<small>Precision in every detail</small></span><span class="mini-dot"></span></div><div class="float-card float-code">${icon("code-xml")}<span>Digital solutions<small>Ideas, brought to life</small></span></div><div class="float-card float-design">${icon("layers")}<span>Creative design<small>Made to stand out</small></span></div><span class="art-caption">CLARITY × CREATIVITY × TECHNOLOGY</span></div></div></section><section class="stats-strip"><div class="container stats-grid"><div><strong>10</strong><span>Core digital services <small>10 available at launch</small></span></div><div><strong>01</strong><span>Connected experience <small>Request, track, collaborate</small></span></div><div><strong>KE</strong><span>Rooted in Kenya <small>Students & small businesses</small></span></div><div><strong>—</strong><span>Results that earn trust <small>Verified business metrics coming soon</small></span></div></div></section><section class="section container"><div class="section-heading"><div><span class="eyebrow">WHAT WE DO</span><h2>Big ideas. Expert execution.</h2><p>From the document on your desk to your next digital venture.</p></div><a class="text-link" href="#/services">All 10 services ${icon("arrow-right")}</a></div>${cards(services.filter((s) => ["assignment-formatting", "powerpoint-design", "website-development"].includes(s.id)))}${priceNote()}</section><section class="section why-section"><div class="container why-grid"><div><span class="eyebrow">THE DIGITAL LAB DIFFERENCE</span><h2>More than a service.<br>A partner in your progress.</h2><p>${esc(content.why)}</p><a class="btn outline" href="#/about">Meet the digital lab ${icon("arrow-up-right")}</a></div><div class="value-grid">${[
@@ -251,7 +261,7 @@ function cta() {
   return `<section class="container cta"><div><span class="eyebrow">LET’S MAKE IT HAPPEN</span><h2>Your next idea deserves<br>an amazing result.</h2><p>Tell us what you need. We’ll help you find the right next step.</p></div><a class="btn primary" href="#/order">Start your project ${icon("arrow-up-right")}</a></section>`;
 }
 function about() {
-  return `<section class="container section">${heading("ABOUT THE LAB", "Clear thinking. Creative execution.", "A practical digital partner for the next chapter of your work.")}<div class="two-col"><article class="panel about-panel"><span class="service-icon">${icon("braces")}</span><h2>Technology with a human touch.</h2><p>${esc(content.about)}</p><p>Led by ${esc(settings.owner)}, the lab focuses on accessible services, transparent expectations and responsible use of technology.</p><div class="button-row"><a class="btn primary" href="#/services">Discover our services ${icon("arrow-right")}</a></div></article><div class="stack"><article class="panel"><h3>Our purpose</h3><p>Make digital tasks clearer, save time on presentation and help customers communicate their ideas professionally.</p></article><article class="panel"><h3>Our approach</h3><p>Listen first. Agree a scope. Confirm a quotation. Deliver with care. Keep you updated along the way.</p></article><article class="panel"><h3>Academic integrity matters</h3><p>We format and present your original work. We do not write assessed assignments for submission, fabricate references or impersonate applicants.</p></article></div></div><article class="panel prose">${policies.aboutSections
+  return `<section class="container section">${heading("ABOUT THE LAB", "Clear thinking. Creative execution.", "A practical digital partner for the next chapter of your work.")}${ownerProfile()}<div class="two-col"><article class="panel about-panel"><span class="service-icon">${icon("braces")}</span><h2>Technology with a human touch.</h2><p>${esc(content.about)}</p><p>Led by ${esc(settings.owner)}, the lab focuses on accessible services, transparent expectations and responsible use of technology.</p><div class="button-row"><a class="btn primary" href="#/services">Discover our services ${icon("arrow-right")}</a></div></article><div class="stack"><article class="panel"><h3>Our purpose</h3><p>Make digital tasks clearer, save time on presentation and help customers communicate their ideas professionally.</p></article><article class="panel"><h3>Our approach</h3><p>Listen first. Agree a scope. Confirm a quotation. Deliver with care. Keep you updated along the way.</p></article><article class="panel"><h3>Academic integrity matters</h3><p>We format and present your original work. We do not write assessed assignments for submission, fabricate references or impersonate applicants.</p></article></div></div><article class="panel prose">${policies.aboutSections
     .slice(0, -1)
     .map(
       (s) =>
@@ -313,7 +323,7 @@ function fileButtons(o) {
 }
 function authForm(admin = false) {
   const mode = params().get("mode") || "login";
-  return `<section class="container section auth-width">${heading(admin ? "STAFF ACCESS" : "CUSTOMER PORTAL", admin ? "The lab, behind the scenes." : mode === "signup" ? "Make your projects feel connected." : mode === "reset" ? "Let’s recover your access." : "Welcome back to the lab.", admin ? "Administrator access is verified by the backend." : "Your documents, orders and updates — in one private place.")}<form id="auth-form" class="panel" data-mode="${mode}" data-admin="${admin}">${!configured ? '<div class="notice warning">Firebase is not configured. Authentication is unavailable.</div>' : ""}${mode === "signup" ? field("Full name", "name", "text", "", 'required autocomplete="name" maxlength="120"') : ""}${field("Email address", "email", "email", "", 'required autocomplete="email" maxlength="254"')}${mode !== "reset" ? field("Password", "password", "password", "", 'required minlength="12" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '"') : ""}${mode === "signup" ? '<p class="muted fineprint">Use at least 12 characters. Registration sends an email verification link. An account created in the same guest session keeps its existing orders.</p><label class="checkbox"><input name="terms" type="checkbox" required><span>I agree to the <a href="#/terms">terms of service</a> and acknowledge the <a href="#/privacy">privacy policy</a>.</span></label>' : ""}<button class="btn primary full-btn" type="submit" ${!configured ? "disabled" : ""}>${mode === "signup" ? "Create account" : mode === "reset" ? "Send reset email" : "Sign in"} ${icon("arrow-right")}</button><div class="auth-links">${mode === "login" ? `<a href="#/${admin ? "admin" : "dashboard"}?mode=reset">Forgot password?</a>${!admin ? '<a href="#/dashboard?mode=signup">Create an account</a>' : ""}` : `<a href="#/${admin ? "admin" : "dashboard"}">Back to sign in</a>`}</div><div id="auth-result" aria-live="polite"></div></form></section>`;
+  return `<section class="container section auth-width">${heading(admin ? "STAFF ACCESS" : "CUSTOMER PORTAL", admin ? "The lab, behind the scenes." : mode === "signup" ? "Make your projects feel connected." : mode === "reset" ? "Let’s recover your access." : "Welcome back to the lab.", admin ? "Administrator access is verified by the backend." : "Your documents, orders and updates — in one private place.")}<form id="auth-form" class="panel auth-card" data-mode="${mode}" data-admin="${admin}">${!configured ? '<div class="notice warning">Firebase is not configured. Authentication is unavailable.</div>' : ""}${mode === "signup" ? field("Full name", "name", "text", "", 'required autocomplete="name" maxlength="120"') : ""}${field("Email address", "email", "email", "", 'required autocomplete="email" maxlength="254"')}${mode !== "reset" ? field("Password", "password", "password", "", 'required minlength="12" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '"') : ""}${mode === "signup" ? '<p class="muted fineprint">Use at least 12 characters. Registration sends an email verification link. An account created in the same guest session keeps its existing orders.</p><label class="checkbox"><input name="terms" type="checkbox" required><span>I agree to the <a href="#/terms">terms of service</a> and acknowledge the <a href="#/privacy">privacy policy</a>.</span></label>' : ""}${mode === "login" ? `<label class="checkbox google-consent"><input name="googleConsent" type="checkbox"><span>For Google sign-in, I agree to the <a href="#/terms">terms</a> and acknowledge the <a href="#/privacy">privacy policy</a>.</span></label>` : ""}${mode !== "reset" ? `<div class="auth-orbit" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span></div><button class="btn google-btn full-btn" type="button" data-action="google-auth" ${!configured ? "disabled" : ""}><span class="google-mark" aria-hidden="true">G</span> Continue with Google</button><button class="google-redirect" type="button" data-action="google-redirect" ${!configured ? "disabled" : ""}>Google via redirect (if popup is blocked)</button><div class="auth-divider"><span>or use email</span></div>` : ""}<button class="btn primary full-btn" type="submit" ${!configured ? "disabled" : ""}>${mode === "signup" ? "Create account" : mode === "reset" ? "Send reset email" : "Sign in"} ${icon("arrow-right")}</button><div class="auth-links">${mode === "login" ? `<a href="#/${admin ? "admin" : "dashboard"}?mode=reset">Forgot password?</a>${!admin ? '<a href="#/dashboard?mode=signup">Create an account</a>' : ""}` : `<a href="#/${admin ? "admin" : "dashboard"}">Back to sign in</a>`}</div><div id="auth-result" aria-live="polite"></div></form></section>`;
 }
 function customerShell() {
   return `<section class="container section">${heading("CUSTOMER DASHBOARD", `Hello, ${user.displayName || "welcome back"}.`, "A clear view of your projects, documents and next steps.")}<div class="dashboard-layout"><aside class="dashboard-sidebar"><div class="profile-avatar">${icon("user-round")}</div><strong>${esc(user.displayName || "Customer")}</strong><small>${esc(user.email)}</small>${["orders", "documents", "notifications", "profile"].map((tab) => `<button class="sidebar-link ${dashboardTab === tab ? "active" : ""}" data-action="customer-tab" data-tab="${tab}">${icon({ orders: "clipboard-list", documents: "files", notifications: "bell", profile: "user-round" }[tab])}${tab === "orders" ? "My orders" : tab[0].toUpperCase() + tab.slice(1)}</button>`).join("")}<a class="sidebar-link" href="#/contact">${icon("life-buoy")} Contact support</a><button class="sidebar-link" data-action="logout">${icon("log-out")} Sign out</button>${isAdmin ? '<a class="sidebar-link" href="#/admin">Administrator dashboard</a>' : ""}</aside><div id="dashboard-body" class="dashboard-body"><div class="loading">Loading your private workspace…</div></div></div></section>`;
@@ -393,7 +403,7 @@ async function loadCustomer(more = false) {
   }
 }
 function adminShell() {
-  return `<section class="container section admin-section">${heading("ADMINISTRATION", "Your lab. Under control.", "Live operational data, customer requests and business settings.")}<div class="dashboard-layout"><aside class="dashboard-sidebar">${[
+  return `<section class="container section admin-section">${heading("ADMINISTRATION", "Your lab. Under control.", "Live operational data, customer requests and business settings.")}${ownerProfile()}<div class="dashboard-layout"><aside class="dashboard-sidebar">${[
     ["overview", "layout-dashboard", "Overview"],
     ["orders", "clipboard-list", "Orders"],
     ["services", "layers", "Services & prices"],
@@ -437,14 +447,14 @@ async function adminView(tab = "overview") {
       await loadAdminOrders();
       return;
     } else if (tab === "services") {
-      body.innerHTML = `<article class="panel"><h2>Services & pricing</h2><p class="muted">All public prices are stored in Firestore. The initial catalogue contains exactly ten services.</p>${services.map((s) => `<form class="service-edit" data-id="${esc(s.id)}"><h3>${String(s.sort).padStart(2, "0")} · ${esc(s.name)}</h3><div class="form-grid"><label class="field full"><span>Description</span><textarea name="description" required maxlength="1000">${esc(s.description)}</textarea></label>${field("Starting price (KSh)", "startingPrice", "number", s.startingPrice, 'required min="0" max="10000000" step="1"')}${field("Fixed price (blank = not offered)", "fixedPrice", "number", s.fixedPrice ?? "", 'min="0" max="10000000" step="1"')}${field("Pricing scope", "priceDescription", "text", s.priceDescription, 'required maxlength="500"')}${field("Estimated delivery", "deliveryTime", "text", s.deliveryTime, 'required maxlength="120"')}<label class="checkbox"><input type="checkbox" name="available" ${s.available ? "checked" : ""}>Available for orders</label><label class="checkbox"><input type="checkbox" name="customQuote" ${s.customQuote ? "checked" : ""}>Custom quotations enabled</label><label class="checkbox full"><input type="checkbox" name="placeholder" ${s.placeholder ? "checked" : ""}>Clearly label this as a placeholder rate</label></div><button class="btn small primary" type="submit">Save this service</button></form>`).join("")}</article>`;
+      body.innerHTML = `<article class="panel"><h2>Services & pricing</h2><p class="muted">All public prices are stored in Firestore. The initial catalogue contains exactly ten services.</p>${services.map((s) => `<form class="service-edit" data-id="${esc(s.id)}"><h3>${String(s.sort).padStart(2, "0")} · ${esc(s.name)}</h3><div class="form-grid"><label class="field full"><span>Description</span><textarea name="description" required maxlength="1000">${esc(s.description)}</textarea></label>${field("Service score (0–5, optional)", "rating", "number", s.rating ?? "", 'min="0" max="5" step="0.1"')}<p class="muted fineprint full">This is an owner-set service score, not a customer-review average. Leave blank to hide.</p>${field("Starting price (KSh)", "startingPrice", "number", s.startingPrice, 'required min="0" max="10000000" step="1"')}${field("Fixed price (blank = not offered)", "fixedPrice", "number", s.fixedPrice ?? "", 'min="0" max="10000000" step="1"')}${field("Pricing scope", "priceDescription", "text", s.priceDescription, 'required maxlength="500"')}${field("Estimated delivery", "deliveryTime", "text", s.deliveryTime, 'required maxlength="120"')}<label class="checkbox"><input type="checkbox" name="available" ${s.available ? "checked" : ""}>Available for orders</label><label class="checkbox"><input type="checkbox" name="customQuote" ${s.customQuote ? "checked" : ""}>Custom quotations enabled</label><label class="checkbox full"><input type="checkbox" name="placeholder" ${s.placeholder ? "checked" : ""}>Clearly label this as a placeholder rate</label></div><button class="btn small primary" type="submit">Save this service</button></form>`).join("")}</article>`;
     } else if (tab === "customers") {
       await loadCustomers();
       return;
     } else if (tab === "content") {
       body.innerHTML = `<form id="content-form" class="panel"><h2>Website content</h2>${field("Hero headline", "heroHeadline", "text", content.heroHeadline, 'required maxlength="160"')}<label class="field"><span>Hero description</span><textarea name="heroDescription" required maxlength="600">${esc(content.heroDescription)}</textarea></label><label class="field"><span>About the business</span><textarea name="about" rows="5" required maxlength="3000">${esc(content.about)}</textarea></label><label class="field"><span>Why choose us introduction</span><textarea name="why" required maxlength="1000">${esc(content.why)}</textarea></label><p class="muted fineprint">Testimonials and business metrics remain honest placeholders until a verified publishing workflow is added. Content is rendered as plain text, never executable HTML.</p><button class="btn primary" type="submit">Save website content</button></form>`;
     } else {
-      body.innerHTML = `<form id="settings-form" class="panel"><h2>Business settings</h2><div class="form-grid">${field("Business name", "name", "text", settings.name, 'required maxlength="120"')}${field("Owner", "owner", "text", settings.owner, 'required maxlength="120"')}${field("Tagline", "tagline", "text", settings.tagline, 'required maxlength="160"')}${field("Location", "location", "text", settings.location, 'required maxlength="120"')}${field("WhatsApp number (international digits)", "whatsapp", "tel", settings.whatsapp, 'maxlength="20" placeholder="Not configured"')}${field("Business email", "email", "email", settings.email, 'maxlength="254" placeholder="Not configured"')}${field("Business hours", "hours", "text", settings.hours, 'maxlength="200" placeholder="Not configured"')}<label class="field"><span>Currency</span><input value="KSh" disabled><small>Prices use Kenyan shillings.</small></label></div><button class="btn primary" type="submit">Save business settings</button></form>`;
+      body.innerHTML = `<form id="settings-form" class="panel"><h2>Business settings</h2><div class="form-grid">${field("Business name", "name", "text", settings.name, 'required maxlength="120"')}${field("Owner", "owner", "text", settings.owner, 'required maxlength="120"')}${field("Public profile name", "profileName", "text", settings.profileName || settings.owner, 'required maxlength="120"')}${field("Profile photo HTTPS URL", "profilePhotoUrl", "url", settings.profilePhotoUrl || "", 'maxlength="2000" placeholder="https://…"')}<label class="field full"><span>Public profile bio</span><textarea name="profileBio" maxlength="1000">${esc(settings.profileBio || "")}</textarea><small>Use a public HTTPS photo URL you control. No photo has been invented. Founder badge is server-managed, not editable here.</small></label>${field("Tagline", "tagline", "text", settings.tagline, 'required maxlength="160"')}${field("Location", "location", "text", settings.location, 'required maxlength="120"')}${field("WhatsApp number (international digits)", "whatsapp", "tel", settings.whatsapp, 'maxlength="20" placeholder="Not configured"')}${field("Business email", "email", "email", settings.email, 'maxlength="254" placeholder="Not configured"')}${field("Business hours", "hours", "text", settings.hours, 'maxlength="200" placeholder="Not configured"')}<label class="field"><span>Currency</span><input value="KSh" disabled><small>Prices use Kenyan shillings.</small></label></div><button class="btn primary" type="submit">Save business settings</button></form>`;
     }
     hydrate();
   } catch (e) {
@@ -476,7 +486,7 @@ async function loadCustomers() {
   hydrate();
 }
 function contact() {
-  return `<section class="container section">${heading("CONTACT US", "Good work starts with a conversation.", "Tell us what you’re planning. Let’s make the next step clear.")}<div class="two-col"><article class="panel"><h2>Talk to the digital lab</h2><dl class="contact-list"><div>${icon("map-pin")}<span><dt>Location</dt><dd>${esc(settings.location)} · Digital service enquiries</dd></span></div><div>${icon("mail")}<span><dt>Email</dt><dd>${settings.email ? `<a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a>` : "To be configured by the business owner"}</dd></span></div><div>${icon("clock-3")}<span><dt>Business hours</dt><dd>${esc(settings.hours || "To be configured")}</dd></span></div><div>${icon("message-circle")}<span><dt>WhatsApp</dt><dd>${esc(settings.whatsapp || "To be configured")}</dd></span></div></dl>${wa("Hello, I would like to discuss a digital services project.", "Chat on WhatsApp", "btn primary")}</article><form id="enquiry-form" class="panel"><h2>Make your enquiry clear</h2><p class="muted">This opens WhatsApp with your message. It does not create an order or submit to a database.</p>${field("Your name", "name", "text", "", 'required maxlength="120"')}<label class="field"><span>Your message</span><textarea name="message" rows="5" required maxlength="3000" placeholder="What would you like help with?"></textarea></label><button class="btn outline" type="submit">Continue on WhatsApp ${icon("arrow-up-right")}</button><p class="fineprint muted">For tracked requests and document uploads, <a href="#/order">place an order</a>.</p></form></div></section>`;
+  return `<section class="container section">${heading("CONTACT US", "Good work starts with a conversation.", "Tell us what you’re planning. Let’s make the next step clear.")}<div class="two-col"><article class="panel"><h2>Talk to the digital lab</h2><dl class="contact-list"><div>${icon("map-pin")}<span><dt>Location</dt><dd>${esc(settings.location)} · Digital service enquiries</dd></span></div><div>${icon("mail")}<span><dt>Email</dt><dd>${settings.email ? `<a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a>` : "To be configured by the business owner"}</dd></span></div><div>${icon("clock-3")}<span><dt>Business hours</dt><dd>${esc(settings.hours || "To be configured")}</dd></span></div><div>${icon("message-circle")}<span><dt>WhatsApp</dt><dd>${esc(settings.whatsapp || "To be configured")}</dd></span></div></dl>${wa("Hello, I would like to discuss a digital services project.", "Chat on WhatsApp", "btn primary")}</article><form id="enquiry-form" class="panel"><h2>Make your enquiry clear</h2><p class="muted">This opens WhatsApp with your message. It does not create an order or submit to a database.</p>${field("Your name", "name", "text", "", 'required maxlength="120"')}${field("Email (optional, included only in your WhatsApp message)", "email", "email", "", 'maxlength="254"')}<label class="field"><span>Service of interest (optional)</span><select name="service"><option value="">General enquiry</option>${services.map((s) => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("")}</select></label><label class="field"><span>Your message</span><textarea name="message" rows="5" required maxlength="3000" placeholder="What would you like help with?"></textarea></label><button class="btn outline" type="submit">Continue on WhatsApp ${icon("arrow-up-right")}</button><p class="fineprint muted">For tracked requests and document uploads, <a href="#/order">place an order</a>.</p></form></div></section>`;
 }
 function policyNavigation() {
   return `<nav class="button-row" aria-label="Business policies">${Object.values(
@@ -685,7 +695,10 @@ document.addEventListener("submit", async (e) => {
     } else if (form.id === "enquiry-form") {
       const link = whatsappLink(
         settings.whatsapp,
-        `Hello, my name is ${d.name}. ${d.message}`,
+        webpageMessage(
+          `${d.service ? "🛠️ Service: " + d.service + "\n" : ""}${d.email ? "📧 Reply email: " + d.email + "\n" : ""}${d.message}`,
+          d.name,
+        ),
       );
       if (!link)
         throw new Error(
@@ -721,6 +734,7 @@ document.addEventListener("submit", async (e) => {
         ...d,
         startingPrice: Number(d.startingPrice),
         fixedPrice: d.fixedPrice === "" ? null : Number(d.fixedPrice),
+        rating: d.rating === "" ? null : Number(d.rating),
         available: form.available.checked,
         customQuote: form.customQuote.checked,
         placeholder: form.placeholder.checked,
@@ -816,9 +830,26 @@ document.addEventListener("click", async (e) => {
     return;
   }
   await busy(el, async () => {
-    if (a === "logout") {
+    if (a === "google-auth" || a === "google-redirect") {
+      const form = $("#auth-form");
+      if (form?.dataset.mode === "signup" && !form.terms.checked)
+        throw new Error(
+          "Please agree to the terms and acknowledge the privacy policy before registration.",
+        );
+      if (form?.dataset.mode === "login" && !form.googleConsent.checked)
+        throw new Error(
+          "Please agree to the terms and acknowledge the privacy policy before continuing with Google.",
+        );
+      const result = await api.google(a === "google-redirect");
+      if (result?.user) {
+        user = result.user;
+        isAdmin = (await api.roles()).admin === true;
+        go(form?.dataset.admin === "true" ? "/admin" : "/dashboard");
+      }
+    } else if (a === "logout") {
       await api.logout();
       user = null;
+      ownerSyncUid = null;
       isAdmin = false;
       go("/");
     } else if (a === "account-reset") {
@@ -949,23 +980,54 @@ async function refreshPublic(repaint = true) {
     if (live.services.length !== 10 || !live.settings || !live.content)
       throw new Error("Database not seeded. Complete the setup guide.");
     services = live.services.sort((a, b) => a.sort - b.sort);
-    settings = { ...BRAND, ...live.settings };
+    settings = {
+      ...BRAND,
+      ...live.settings,
+      whatsapp: live.settings.whatsapp || BRAND.whatsapp,
+      email: live.settings.email || BRAND.email,
+    };
     content = { ...INITIAL_CONTENT, ...live.content };
     catalogReady = true;
-    if (repaint) render();
+    if (repaint && !$("#auth-form")) render();
   } catch (e) {
     catalogReady = false;
     toast(`Live data could not load: ${friendlyError(e)}`, true);
-    if (repaint) render();
+    if (repaint && !$("#auth-form")) render();
   }
 }
 render();
 refreshPublic();
+let ownerSyncUid = null;
+api.completeGoogleRedirect().catch((e) => toast(friendlyError(e), true));
 api.watchAuth(async (next) => {
   user = next;
   isAdmin = false;
   try {
-    isAdmin = (await api.roles()).admin === true;
+    let claims = await api.roles();
+    if (
+      next?.emailVerified &&
+      next.email?.toLowerCase() === "devbriannova@gmail.com" &&
+      claims.verifiedOwner !== true &&
+      ownerSyncUid !== next.uid
+    ) {
+      ownerSyncUid = next.uid;
+      try {
+        await api.provisionOwner();
+        claims = await api.roles();
+        await refreshPublic(false);
+      } catch (e) {
+        toast(
+          "Owner access could not be provisioned. Deploy the updated Firebase functions and verify App Check, then sign in again. " +
+            friendlyError(e),
+          true,
+        );
+      }
+    }
+    isAdmin = claims.admin === true;
   } catch {}
-  if (["/dashboard", "/admin"].includes(current())) render();
+  if (
+    ["/dashboard", "/admin"].includes(current()) &&
+    (next || !$("#auth-form"))
+  )
+    render();
 });

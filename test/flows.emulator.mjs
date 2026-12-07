@@ -315,6 +315,94 @@ await denied(
     }),
   "functions/invalid-argument",
 );
+await denied(
+  "Non-owner cannot provision owner access even with request email",
+  () =>
+    bob.call("provisionOwner", {
+      email: "devbriannova@gmail.com",
+      email_verified: true,
+    }),
+  "functions/permission-denied",
+);
+const ownerClient = client("owner-policy-flow");
+const ownerRecord = await adminAuth().createUser({
+  email: "devbriannova@gmail.com",
+  password: "EmulatorOnlyStrongPassword123!",
+  emailVerified: false,
+});
+await signInWithEmailAndPassword(
+  ownerClient.auth,
+  "devbriannova@gmail.com",
+  "EmulatorOnlyStrongPassword123!",
+);
+await denied(
+  "Unverified owner email cannot provision administration",
+  () => ownerClient.call("provisionOwner"),
+  "functions/permission-denied",
+);
+await adminAuth().updateUser(ownerRecord.uid, { emailVerified: true });
+await ownerClient.auth.currentUser.getIdToken(true);
+await ownerClient.call("provisionOwner");
+await ownerClient.auth.currentUser.getIdToken(true);
+const ownerClaims = (await ownerClient.auth.currentUser.getIdTokenResult())
+  .claims;
+check(
+  "Verified owner receives server-managed full owner claims",
+  ownerClaims.admin === true &&
+    ownerClaims.owner === true &&
+    ownerClaims.verifiedOwner === true,
+);
+check(
+  "Public owner verification is set only by the provisioning endpoint",
+  (await db.doc("public/settings").get()).data().ownerAccountEmail ===
+    "devbriannova@gmail.com",
+);
+await staff.call("saveService", {
+  ...INITIAL_SERVICES.find((s) => s.id === "cv-creation"),
+  startingPrice: 575,
+  fixedPrice: 900,
+  rating: 4.5,
+  description:
+    "Updated CV formatting description from the administrator editor.",
+});
+const updatedService = (await db.doc("services/cv-creation").get()).data();
+check(
+  "Price description and honest owner-set service score persist",
+  updatedService.startingPrice === 575 &&
+    updatedService.rating === 4.5 &&
+    updatedService.description.startsWith("Updated CV"),
+);
+await denied(
+  "Out-of-range ratings are rejected server-side",
+  () => staff.call("saveService", { ...INITIAL_SERVICES[0], rating: 6 }),
+  "functions/invalid-argument",
+);
+await staff.call("saveSettings", {
+  ...BRAND,
+  profileName: "Dev Brian",
+  profileBio: "Updated founder profile for emulator verification.",
+  profilePhotoUrl: "https://example.com/owner.jpg",
+  ownerVerified: false,
+  ownerAccountEmail: "attacker@example.com",
+});
+const profile = (await db.doc("public/settings").get()).data();
+check(
+  "Editable profile saves without letting settings forge or revoke the badge",
+  profile.profilePhotoUrl === "https://example.com/owner.jpg" &&
+    profile.ownerVerified === true &&
+    profile.ownerAccountEmail === "devbriannova@gmail.com",
+);
+await denied(
+  "Unsafe profile photo scheme is rejected",
+  () =>
+    staff.call("saveSettings", {
+      ...BRAND,
+      profilePhotoUrl: "javascript:alert(1)",
+    }),
+  "functions/invalid-argument",
+);
+await staff.call("saveSettings", { ...BRAND, profilePhotoUrl: "" });
+await deleteApp(ownerClient.app);
 console.log(`FLOW_TOTAL=${passed}`);
 await Promise.all([
   deleteApp(alice.app),

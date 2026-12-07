@@ -4,9 +4,13 @@ export const BRAND = {
   owner: "Dev Brian",
   location: "Kenya",
   currency: "KSh",
-  whatsapp: "",
-  email: "",
+  whatsapp: "254748950572",
+  email: "devbriannova@gmail.com",
   hours: "",
+  profileName: "Dev Brian",
+  profilePhotoUrl: "",
+  profileBio: "Digital services, thoughtful design and practical technology in Kenya.",
+  ownerVerified: false,
 };
 export const STATUSES = [
   "Pending",
@@ -166,6 +170,8 @@ export const INITIAL_SERVICES = rows.map(
     customQuote: true,
     sort: i + 1,
     placeholder: true,
+    rating: null,
+    ratingLabel: "Owner-set service score",
   }),
 );
 export const INITIAL_CONTENT = {

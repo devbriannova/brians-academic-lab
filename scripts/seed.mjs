@@ -26,6 +26,16 @@ if (action === "admin") {
   console.log(
     "Administrator claim removed. Existing ID tokens can remain valid for up to one hour.",
   );
+} else if (action === "owner") {
+  const email = "devbriannova@gmail.com";
+  const auth = getAuth(), record = await auth.getUserByEmail(email);
+  if (!record.emailVerified) throw new Error("Verify the designated owner email before granting owner privileges.");
+  await auth.setCustomUserClaims(record.uid, { ...record.customClaims, admin: true, owner: true, verifiedOwner: true });
+  await getFirestore().doc("public/settings").set({ ownerVerified: true, ownerAccountEmail: email }, { merge: true });
+  console.log("Verified owner provisioned. Sign out and sign back in to refresh access.");
+} else if (action === "contact-defaults") {
+  await getFirestore().doc("public/settings").set({ whatsapp: BRAND.whatsapp, email: BRAND.email }, { merge: true });
+  console.log("Owner-supplied contact defaults applied; prices and profile were preserved.");
 } else if (!action || action === "seed") {
   const db = getFirestore();
   let created = 0;
@@ -47,4 +57,4 @@ if (action === "admin") {
   console.log(
     `Seed complete: ${created} missing services created. Existing business settings and prices were preserved.`,
   );
-} else throw new Error("Actions: seed, admin <UID>, revoke-admin <UID>.");
+} else throw new Error("Actions: seed, owner, contact-defaults, admin <UID>, revoke-admin <UID>.");

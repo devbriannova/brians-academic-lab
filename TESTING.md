@@ -100,7 +100,7 @@ Only localhost/127.0.0.1 may use emulator mode. Remove those values before a pub
 
 ## Honest scope
 
-There is no live Firebase project, public deployment URL, payment gateway, SMS delivery, independent penetration test or physical-device test in this delivery. Dashboard notifications are customer-visible order updates, not push/email/SMS notifications. Public reviews and customer metrics remain clearly marked placeholders.
+The supplied Firebase project has not been verified live; there is no public deployment URL, payment gateway, SMS delivery, independent penetration test or physical-device test in this delivery. Dashboard notifications are customer-visible order updates, not push/email/SMS notifications. Public reviews and customer metrics remain clearly marked placeholders.
 
 ## Optional repeatable browser checks
 
@@ -111,10 +111,10 @@ python -m pip install -r test/requirements.txt
 python -m playwright install chromium
 ```
 
-For the unconnected preview suite, ensure `.env.local` is absent or contains no Firebase configuration, then run:
+For the unconnected preview suite, explicitly disable Firebase (the tracked configuration otherwise remains active), then run:
 
 ```bash
-npm run build
+VITE_DISABLE_FIREBASE=true npm run build
 python test/browser.preview.py
 ```
 
@@ -149,3 +149,13 @@ For this deployment-only revision, **29 unit/configuration tests** and **8 confi
 **Wrangler 4.171.1 `deploy --dry-run` passed** with the explicit static-assets configuration. The rebuilt `dist` has no `_redirects`, no Cloudflare Vite-plugin-generated Wrangler configuration and no emulator configuration. Native Workers SPA fallback is configured in `wrangler.jsonc`. A dry-run validates local configuration/packaging but does not submit a version to Cloudflare or prove live publication; the owner must redeploy from the connected repository.
 
 Deprecation/audit notices and the Firebase chunk-size advisory are separate from the reported redirect-loop failure. This revision addresses deployment configuration; it does not claim all tooling audit warnings have been removed. Do not use `npm audit fix --force` as a redirect fix.
+
+## Netlify / Google / owner-profile revision
+
+**223 local checks passed:** 34 unit/configuration checks, 38 callable emulator flows, 8 security-rule checks, 16 connected browser checks, 110 offline browser checks and 17 smoke checks of the final public-configured build. These replace earlier round totals rather than adding to them.
+
+Coverage includes exact verified-owner identity enforcement, server validation of HTTPS profile images and optional scores, persisted admin card/profile edits, public server-managed badge rendering, Google popup/redirect and anonymous-linking integration, retained consent, reduced-motion styling and WhatsApp recipient/message checks. Live OAuth and cloud App Check were not completed. External requests are blocked in the configured smoke tests.
+
+Final authentication and founder/admin renders were inspected. A floating WhatsApp shortcut covering mobile authentication text was removed from signed-out authentication routes; authentication renders were checked again after the entry animation finished. No founder portrait or customer review was fabricated.
+
+The ZIP is reopened to check configuration, production assets, ten services, documentation and exclusion of dependency/cache/log folders. Netlify publication, real-device OAuth, Firebase console setup, functions deployment and owner claim activation remain operator acceptance steps.

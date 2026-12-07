@@ -2,6 +2,8 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldPath } = require("firebase-admin/firestore");
+const { getAuth } = require("firebase-admin/auth");
+const { OWNER_EMAIL, ownerIdentity, profileUrl, cardRating } = require("./owner-policy");
 const { getStorage } = require("firebase-admin/storage");
 const {
   randomUUID,
@@ -158,6 +160,17 @@ async function page(query, cursor, direction = "desc", count = 20) {
     nextCursor: snap.size > count ? encodeCursor(docs[docs.length - 1]) : null,
   };
 }
+exports.provisionOwner = call(async (r) => {
+  if (!ownerIdentity(r.auth.token)) throw new HttpsError("permission-denied", "Only the verified designated owner can claim owner administration.");
+  const record = await getAuth().getUser(r.auth.uid);
+  if (!record.emailVerified || record.email?.toLowerCase() !== OWNER_EMAIL) throw new HttpsError("permission-denied", "Verify the designated owner's email before provisioning.");
+  await getAuth().setCustomUserClaims(record.uid, { ...record.customClaims, admin: true, owner: true, verifiedOwner: true });
+  await db.runTransaction(async (tx) => {
+    tx.set(db.doc("public/settings"), { ownerVerified: true, ownerAccountEmail: OWNER_EMAIL }, { merge: true });
+    tx.create(db.collection("audit").doc(), { action: "owner-provision", actor: record.uid, at: now() });
+  });
+  return { provisioned: true };
+}, "user", "owner-provision", 5);
 exports.createOrderDraft = call(
   async (r) => {
     assertPolicyLaunchReady();
@@ -693,6 +706,8 @@ exports.saveService = call(
   async (r) => {
     const d = r.data,
       serviceId = id(d.id);
+    let rating;
+    try { rating = cardRating(d.rating); } catch (e) { V.fail(e.message); }
     const update = {
       description: V.text(d.description, "Description", 10, 1000),
       startingPrice: V.amount(d.startingPrice, "Starting price"),
@@ -702,6 +717,8 @@ exports.saveService = call(
       available: V.bool(d.available, "Availability"),
       customQuote: V.bool(d.customQuote, "Custom quote"),
       placeholder: V.bool(d.placeholder, "Placeholder"),
+      rating,
+      ratingLabel: "Owner-set service score",
     };
     if (update.fixedPrice === null && !update.customQuote)
       V.fail("Enable at least one pricing option.");
@@ -756,6 +773,8 @@ exports.saveSettings = call(
       whatsapp = V.optional(d.whatsapp, "WhatsApp", 20);
     if (whatsapp && !/^\+?[1-9][0-9]{7,14}$/.test(whatsapp))
       V.fail("WhatsApp must be an international number with 8–15 digits.");
+    let photo;
+    try { photo = profileUrl(d.profilePhotoUrl); } catch (e) { V.fail(e.message); }
     return publicWrite(r, "settings", {
       name: V.text(d.name, "Business name", 3, 120),
       owner: V.text(d.owner, "Owner", 2, 120),
@@ -765,6 +784,9 @@ exports.saveSettings = call(
       email: V.email(d.email),
       hours: V.optional(d.hours, "Business hours", 200),
       currency: "KSh",
+      profileName: V.optional(d.profileName, "Profile name", 120) || V.text(d.owner, "Owner", 2, 120),
+      profilePhotoUrl: photo,
+      profileBio: V.optional(d.profileBio, "Profile bio", 1000),
     });
   },
   "admin",

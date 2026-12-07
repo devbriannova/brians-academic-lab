@@ -12,7 +12,7 @@ A dark-first, responsive digital agency platform built with HTML5, CSS3, modular
 - Purple/cyan corporate design, animated brand illustration, light/dark theme, mobile navigation, keyboard focus, reduced-motion support and accessible form labels.
 - Exactly ten launch services, matching the requested descriptions. Initial KSh prices are clearly marked editable placeholders.
 - Hybrid fixed/custom quotation pricing, private attachments, order review, database-confirmed receipt, unique reference and private tracking code.
-- Optional-email guest ordering; guest-to-account linking; email/password login, email verification and password recovery.
+- Optional-email guest ordering; guest-to-account linking; email/password and Google popup/redirect authentication, email verification and password recovery. Animated authentication respects reduced motion.
 - Customer order history, progress, documents, dashboard notifications and support links.
 - Server-authorized admin overview, order updates, private notes, quotes, delivery estimates, manual payment records, service/pricing edits, customer suspension and public content/settings management.
 - Prefix search, status filters, date sorting and 20-record cursor pagination for orders; searchable, paginated customer directory.
@@ -29,7 +29,7 @@ npm --prefix functions ci
 npm run dev
 ```
 
-The development server binds to localhost. Without environment settings, the setup banner is visible and backend-dependent submission/authentication remain disabled. Service search, navigation, theme switching, form structure and attachment selection work; nothing fakes a saved order.
+The development server binds to localhost. The tracked public configuration initializes Firebase even when a repository build has no `.env.local`. Connection failures are reported honestly; an explicitly disabled-Firebase test build shows the offline setup preview. Service search, navigation, theme switching, form structure and attachment selection work; nothing fakes a saved order.
 
 The included `dist/` is compiled with the supplied public Firebase settings for static hosting, **not a standalone double-click HTML file**. Serve it over HTTP, or rebuild after changing the configuration.
 
@@ -38,7 +38,7 @@ The included `dist/` is compiled with the supplied public Firebase settings for 
 1. Create a Firebase project. Select a suitable region for Firestore, Storage and your users. The supplied functions use `europe-west1`; keep `VITE_FIREBASE_REGION` in sync if you change the server region.
 2. Enable **Blaze billing**. Cloud Functions, Scheduler and current Firebase Storage provisioning require billing-enabled projects. Static Cloudflare hosting can be free; this does not make the backend guaranteed free. Set budget alerts, quotas and sensible limits.
 3. Create Cloud Firestore in production mode and provision the default Storage bucket. Use its exact name, including `.firebasestorage.app` or `.appspot.com` as shown by Firebase.
-4. Enable Authentication: **Email/Password** and **Anonymous**. Enable email-enumeration protection. Configure password policy for at least 12 characters, a suitable verification/reset email template, your sender identity and authorized domains.
+4. Enable Authentication: **Email/Password**, **Google** and **Anonymous**. Configure the Google support email and authorize your exact Netlify/custom domain. Enable email-enumeration protection. Configure password policy for at least 12 characters, a suitable verification/reset email template, your sender identity and authorized domains.
 5. Register a Firebase web application. Copy its **public web config** into `.env.local` using `.env.example`. Firebase web API configuration is public; it is not a service-account secret.
 6. Register App Check with a **reCAPTCHA Enterprise** site key for your frontend domains. Put the public site key in `VITE_RECAPTCHA_SITE_KEY`. Register the Enterprise site key in Firebase App Check and authorize the final frontend domains. No reCAPTCHA secret belongs in frontend files. Production callable functions enforce App Check. Observe metrics and enable App Check enforcement for Firestore, Storage and Authentication where supported.
 7. Install dependencies, log in with an authorized owner account, and select your project:
@@ -193,3 +193,15 @@ Replace the previous project files with this handoff, especially `vite.config.js
 The tracked `.env.production` now supplies only the public **academic-lab** browser settings to production builds. `.env.local` is normally ignored by Git, so including it in a ZIP alone did not guarantee that Cloudflare received those settings. Build-time environment values configured in Cloudflare override the matching file values; remove any stale conflicting values. No Firebase administrator secrets should be placed in either file. Analytics remains disabled and draft policy guards remain active.
 
 A local build and Wrangler dry-run can check package/configuration readiness, but only a successful deployment in your Cloudflare account verifies publication. Cloudflare hosts the frontend only; Firebase server deployment, App Check registration, domains and approved policies are still separate launch requirements.
+
+## Netlify, owner profile and WhatsApp revision
+
+Read **NETLIFY-SETUP.md** for the missing-configuration fix and required console steps. `netlify.toml` selects the frontend build, `dist` publish folder and SPA fallback. Tracked public configuration survives repository builds without `.env.local`; stale partial build overrides must be removed or completed.
+
+The designated owner is **devbriannova@gmail.com**. Deploy the updated functions, then sign in with that verified email; the server-checked owner endpoint grants administrator/owner claims and the public Verified owner badge. Alternatively, an authorized operator can run `npm run seed -- owner`. Client-supplied emails or badge flags cannot grant privileges.
+
+Administrators can edit the founder’s public name, bio and HTTPS photo URL in Business settings, and descriptions, KSh prices and optional 0–5 service scores in Services & prices. Scores are labeled owner-set, not customer reviews. No owner portrait was invented; the badge is server-controlled.
+
+WhatsApp enquiries use **254748950572** with greeting, emojis, website source and optional visitor-entered name/reply email/service. The visitor still chooses to send in WhatsApp; tracking secrets and files are excluded. The floating shortcut is omitted on signed-out dashboard/staff authentication pages so it cannot cover the mobile form; footer/contact links remain available.
+
+The final source and configured static build are included. Tests are local/offline or emulator-based, not proof of cloud deployment or successful live Google OAuth. Draft-policy order guards remain intact.
