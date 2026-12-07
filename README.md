@@ -181,3 +181,15 @@ Production ordering and review submission are blocked while policies remain draf
 This ZIP now includes `.env.local`, `.firebaserc` and `firebase.web.json` with owner-supplied **public browser settings only**. The compiled `dist` uses these settings and has emulator mode disabled. No service-account credentials are included. `ReCaptchaEnterpriseProvider` replaces the former v3 provider to match the provided Enterprise site key. Do not add a separate inline initialization script or duplicate Firebase application initialization.
 
 Console registration, host authorization, cloud deployment, seeded live service data and real App Check verification remain required. Production ordering stays blocked by draft policies even after a backend is deployed. Google Analytics is not initialized. Historical test results below do not prove the production project is operational. See FIREBASE-SETUP.md.
+
+## Cloudflare Workers deployment fix
+
+The deployment log showed a successful Vite build followed by Cloudflare error 100324: the former `/* /index.html 200` rule was rejected as a redirect loop. That rule has been removed from `public` and the rebuilt `dist`. The new `wrangler.jsonc` serves `dist` as static assets with native single-page-app fallback; no Worker script or Cloudflare Vite plugin is required. Wrangler is pinned as a development dependency.
+
+For your existing **brians-academic-lab** Workers Build project, keep build command `npm run build` and deploy command `npx wrangler deploy` (or `npm run deploy`). Use the project folder containing `package.json` and `wrangler.jsonc` as the root. The build already runs separately, so `deploy` does not rebuild it.
+
+Replace the previous project files with this handoff, especially `vite.config.js`, `package.json`, `package-lock.json` and `wrangler.jsonc`. Delete the old `public/_redirects`, stale `.wrangler` deployment metadata and old `dist` before a fresh build. Do not retain a Wrangler-generated `@cloudflare/vite-plugin` import from the failed auto-setup. Commit the actual source changes to the connected repository, not just the ZIP.
+
+The tracked `.env.production` now supplies only the public **academic-lab** browser settings to production builds. `.env.local` is normally ignored by Git, so including it in a ZIP alone did not guarantee that Cloudflare received those settings. Build-time environment values configured in Cloudflare override the matching file values; remove any stale conflicting values. No Firebase administrator secrets should be placed in either file. Analytics remains disabled and draft policy guards remain active.
+
+A local build and Wrangler dry-run can check package/configuration readiness, but only a successful deployment in your Cloudflare account verifies publication. Cloudflare hosts the frontend only; Firebase server deployment, App Check registration, domains and approved policies are still separate launch requirements.

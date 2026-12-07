@@ -138,3 +138,42 @@ test("frontend uses Enterprise App Check without duplicate script or Analytics i
   assert.ok(!frontend.includes("getAnalytics"));
   assert.ok(!html.includes("enterprise.js"));
 });
+
+test("Cloudflare static-asset deployment uses native SPA handling without a redirect loop", async () => {
+  const { access } = await import("node:fs/promises");
+  const config = JSON.parse(
+    await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"),
+  );
+  assert.equal(config.name, "brians-academic-lab");
+  assert.equal(config.assets.directory, "./dist");
+  assert.equal(config.assets.not_found_handling, "single-page-application");
+  await assert.rejects(
+    access(new URL("../public/_redirects", import.meta.url)),
+  );
+  const vite = await readFile(
+    new URL("../vite.config.js", import.meta.url),
+    "utf8",
+  );
+  assert.ok(!vite.includes("@cloudflare/vite-plugin"));
+});
+
+test("production builds have tracked public Firebase settings with emulator mode disabled", async () => {
+  const production = await readFile(
+    new URL("../.env.production", import.meta.url),
+    "utf8",
+  );
+  const env = Object.fromEntries(
+    production
+      .split("\n")
+      .filter((line) => line && !line.startsWith("#"))
+      .map((line) => line.split("=")),
+  );
+  const config = JSON.parse(
+    await readFile(new URL("../firebase.web.json", import.meta.url), "utf8"),
+  );
+  assert.equal(env.VITE_FIREBASE_PROJECT_ID, config.projectId);
+  assert.equal(env.VITE_FIREBASE_API_KEY, config.apiKey);
+  assert.equal(env.VITE_USE_EMULATORS, "false");
+  assert.ok(env.VITE_RECAPTCHA_SITE_KEY);
+  assert.ok(!production.includes("private_key"));
+});

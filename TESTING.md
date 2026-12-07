@@ -140,3 +140,12 @@ The final bundled `dist` now contains the supplied public **academic-lab** setti
 The final package was reopened and checked for exact supplied Firebase values and Enterprise site key, matching `.firebaserc`, Enterprise-provider selection, disabled emulator mode, no duplicate script initialization, no Analytics initialization, and preserved draft policy metadata. A separate blank-settings build was used for the 109 offline browser checks; it is not shipped as `dist`.
 
 Eight smoke checks were run on the final public-configured build with **all external network requests blocked**: homepage render, Enterprise loader request, honest unavailable-catalogue state, desktop overflow, disabled ordering, complete policy paragraphs, mobile overflow and no uncaught JavaScript errors. Desktop/home and mobile/policy viewport screenshots were inspected for missing content, unreadable text, clipping and overlap. These checks do **not** verify the site key registration, reCAPTCHA score/key type, authorized domains, live Auth, Firestore, Storage, App Check tokens or deployed functions. Console setup and real deployment acceptance remain required.
+
+
+## Cloudflare error 100324 follow-up
+
+For this deployment-only revision, **29 unit/configuration tests** and **8 configured-build smoke checks** passed. A fresh production build was tested with `.env.local` temporarily absent, proving that the tracked public `.env.production` supplies the Firebase settings to a Git-based build. The compiled frontend assets are unchanged from the configured handoff; no new UI layout is introduced.
+
+**Wrangler 4.171.1 `deploy --dry-run` passed** with the explicit static-assets configuration. The rebuilt `dist` has no `_redirects`, no Cloudflare Vite-plugin-generated Wrangler configuration and no emulator configuration. Native Workers SPA fallback is configured in `wrangler.jsonc`. A dry-run validates local configuration/packaging but does not submit a version to Cloudflare or prove live publication; the owner must redeploy from the connected repository.
+
+Deprecation/audit notices and the Firebase chunk-size advisory are separate from the reported redirect-loop failure. This revision addresses deployment configuration; it does not claim all tooling audit warnings have been removed. Do not use `npm audit fix --force` as a redirect fix.

@@ -11,7 +11,8 @@
     "seed": "node scripts/seed.mjs",
     "emulators": "firebase emulators:start --project demo-digital-lab",
     "test:rules": "node --test test/security.emulator.mjs",
-    "configure:firebase": "node scripts/configure-firebase.mjs"
+    "configure:firebase": "node scripts/configure-firebase.mjs",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "firebase": "^13.4.0",
@@ -21,7 +22,8 @@
     "@firebase/rules-unit-testing": "^6.0.0",
     "firebase-admin": "^14.5.1",
     "firebase-tools": "^15.38.1",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "wrangler": "4.171.1"
   },
   "engines": {
     "node": ">=24.12.0"
