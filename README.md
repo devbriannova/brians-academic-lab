@@ -1,3 +1,5 @@
+**Latest revision:** See LATEST-UPDATE.md for current WhatsApp behaviour, connection diagnostics and this round’s verification scope. Older entries below describe earlier releases.
+
 # DEV BRIAN DIGITAL LAB
 
 ### Making Everything Clear & Amazing.

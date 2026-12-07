@@ -2469,3 +2469,13 @@ html[data-previews="paused"] .preview-stage *,html[data-previews="paused"] .prev
 .demo-paper i { height:3px; margin:5px 0; }
 .demo-paper hr { margin:5px 0; }
 .demo-paper small { display:block; font-size:6px; line-height:1.2; }
+
+.all-services-cta { display:flex; justify-content:center; margin-top:28px; }
+.connection-notice { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:12px 0; }
+.connection-notice details { flex-basis:100%; }
+.connection-notice summary { cursor:pointer; }
+.wa-dialog { width:min(560px,calc(100% - 32px)); border:1px solid #7763a7; border-radius:20px; padding:24px; background:#151321; color:#f8f6ff; max-height:90vh; overflow:auto; }
+.wa-dialog::backdrop { background:rgba(0,0,0,.7); }
+.wa-dialog textarea { width:100%; box-sizing:border-box; min-height:220px; background:#242033; color:#fff; border:1px solid #786496; border-radius:12px; padding:14px; font:inherit; resize:vertical; line-height:1.6; }
+.wa-dialog .button-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+.wa-dialog .wa-copy-status { min-height:1.5em; color:#cfc2ed; }

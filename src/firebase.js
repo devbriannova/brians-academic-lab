@@ -24,6 +24,8 @@ import {
   connectFirestoreEmulator,
   collection,
   getDocs,
+  getDocsFromServer,
+  getDocFromServer,
   doc,
   getDoc,
 } from "firebase/firestore";
@@ -178,11 +180,15 @@ export const api = {
   },
   async publicData() {
     ready();
-    const [services, settings, content] = await Promise.all([
-      getDocs(collection(db, "services")),
-      getDoc(doc(db, "public", "settings")),
-      getDoc(doc(db, "public", "content")),
-    ]);
+    let timer;
+    const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error("Catalogue connection timed out."), { code: "catalogue/timeout" })), 15000); });
+    let records;
+    try { records = await Promise.race([timeout, Promise.all([
+      getDocsFromServer(collection(db, "services")),
+      getDocFromServer(doc(db, "public", "settings")),
+      getDocFromServer(doc(db, "public", "content")),
+    ])]); } finally { clearTimeout(timer); }
+    const [services, settings, content] = records;
     return {
       services: services.docs.map((d) => ({ ...d.data(), id: d.id })),
       settings: settings.data(),

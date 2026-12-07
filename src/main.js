@@ -1,3 +1,5 @@
+import { showWhatsAppComposer } from "./whatsapp-composer.js";
+import { catalogueIssue } from "./connection-status.js";
 import { servicePreview } from "./service-previews.js";
 import { photoEditorMarkup, initPhotoEditor, croppedPhoto, clearPhotoEditor } from "./photo-editor.js";
 import "./styles.css";
@@ -199,16 +201,15 @@ function hydrate() {
 }
 function webpageMessage(message, sender = "") {
   const name = sender.trim() || (!user?.isAnonymous ? user?.displayName?.trim() : "") || "__________";
+  let request = String(message || "").trim();
+  if (/^(Hello, I would like to discuss|Hello Dev Brian Digital Lab|Hello, I would like to discuss a digital)/i.test(request)) request = "📝 Request: __________";
+  request = request.replace(/^Hello,\s*/i, "");
   return `👋 Hello Dev Brian!
-
-✨ I'd love your help with a digital project.
-
 👤 Name: ${name}
-🌐 Source: DEV BRIAN DIGITAL LAB website
+🌐 From: DEV BRIAN DIGITAL LAB website
 
-💬 ${message}
+${request}
 
-🤝 Please share the next steps, availability and a quotation.
 Thank you! 😊`;
 }
 function ownerProfile() {
@@ -219,22 +220,29 @@ function ownerProfile() {
 function wa(message, label = "WhatsApp enquiry", cls = "btn ghost") {
   const link = whatsappLink(settings.whatsapp, webpageMessage(message));
   return link
-    ? `<a class="${cls}" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${icon("message-circle")}${esc(label)}</a>`
+    ? `<a data-whatsapp class="${cls}" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${icon("message-circle")}${esc(label)}</a>`
     : `<button class="${cls}" data-action="unconfigured-contact" type="button">${icon("message-circle")}${esc(label)}</button>`;
 }
 function badge(status) {
   return `<span class="badge ${status === "Completed" || status === "Paid" ? "positive" : status === "Cancelled" ? "negative" : ""}">${esc(status)}</span>`;
 }
+let catalogueState = "loading", catalogueProblem = "";
+function connectionNotice() {
+  if (catalogReady) return "";
+  if (catalogueState === "loading") return `<aside class="setup-strip"><span class="container" role="status">Loading online services…</span></aside>`;
+  return `<aside class="setup-strip"><div class="container connection-notice"><span>${icon("triangle-alert")} Online ordering is temporarily unavailable. You can still browse services and enquire.</span><button data-action="reload-data">Retry connection</button><details><summary>Connection details</summary><p>${esc(catalogueProblem)}</p><a href="#/setup">Owner setup guide</a></details></div></aside>`;
+}
 function shell() {
   const signed = user && !user.isAnonymous;
   $("#app").innerHTML =
-    `<header class="header"><div class="container nav-wrap"><a href="#/" class="brand" aria-label="Dev Brian Digital Lab home"><span class="brand-symbol">${icon("braces")}</span><span><strong>${settings.name === BRAND.name ? 'DEV BRIAN<span class="brand-purple"> DIGITAL LAB</span>' : esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><nav aria-label="Main navigation" class="desktop-nav">${nav.map(([label, path]) => `<a href="#${path}" class="${current() === path ? "active" : ""}">${label}</a>`).join("")}</nav><div class="nav-actions"><button class="icon-btn" data-action="theme" aria-label="Switch to ${theme === "dark" ? "light" : "dark"} theme">${icon(theme === "dark" ? "sun" : "moon")}</button><a href="#/dashboard" class="icon-btn account-link" aria-label="${signed ? "Customer dashboard" : "Sign in"}">${icon("user-round")}</a><a class="btn small primary nav-order" href="#/order">Place an Order ${icon("arrow-up-right")}</a><button class="icon-btn menu-toggle" data-action="menu" aria-label="Toggle navigation" aria-expanded="${menuOpen}">${icon(menuOpen ? "x" : "menu")}</button></div></div><nav aria-label="Mobile navigation" class="mobile-nav ${menuOpen ? "open" : ""}">${[...nav, ["Place an Order", "/order"], ["Customer Dashboard", "/dashboard"]].map(([l, p]) => `<a href="#${p}">${l}</a>`).join("")}</nav></header>${!configured ? `<aside class="setup-strip"><span class="container">${icon("info")} <strong>Setup preview</strong> · Editable sample prices. Firebase is not connected; orders and accounts are unavailable. <a href="#/setup">Setup guide ${icon("arrow-right")}</a></span></aside>` : !catalogReady ? `<aside class="setup-strip"><span class="container">${icon("triangle-alert")} Live service data is unavailable. Ordering stays disabled until the database is ready. <button data-action="reload-data">Retry connection</button></span></aside>` : ""}<main id="main" tabindex="-1"></main><footer class="footer"><div class="container footer-grid"><div><a href="#/" class="brand"><span class="brand-symbol">${icon("braces")}</span><span><strong>${esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><p>Thoughtful digital work.<br>Built around your next big idea.</p><span class="location">${icon("map-pin")} ${esc(settings.location)}</span></div><div><h3>Discover</h3><a href="#/about">About us</a><a href="#/services">Our services</a><a href="#/pricing">Pricing & quotations</a><a href="#/contact">Contact us</a></div><div><h3>Your project</h3><a href="#/order">Place an order</a><a href="#/track">Track your order</a><a href="#/dashboard">Customer dashboard</a><a href="#/terms">Terms of service</a><a href="#/privacy">Privacy policy</a><a href="#/refunds">Cancellation & refunds</a><a href="#/acceptable-use">Acceptable use</a></div><div><h3>Let’s work together</h3><p>${esc(settings.hours || "Business hours: to be configured.")}</p>${wa("Hello, I would like to discuss a project.", "Start a conversation", "btn outline small")}<a href="#/admin" class="staff-link">Staff sign in ${icon("arrow-up-right")}</a></div></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(settings.name)}.</span><span>Designed with clarity. Built for possibility.</span></div></footer>${["/order", "/contact", "/admin"].includes(current()) || (!signed && current() === "/dashboard") ? "" : `<div class="floating-contact">${wa("Hello Dev Brian Digital Lab. I would like to enquire about a service.", "WhatsApp", "floating-wa")}</div>`}`;
+    `<header class="header"><div class="container nav-wrap"><a href="#/" class="brand" aria-label="Dev Brian Digital Lab home"><span class="brand-symbol">${icon("braces")}</span><span><strong>${settings.name === BRAND.name ? 'DEV BRIAN<span class="brand-purple"> DIGITAL LAB</span>' : esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><nav aria-label="Main navigation" class="desktop-nav">${nav.map(([label, path]) => `<a href="#${path}" class="${current() === path ? "active" : ""}">${label}</a>`).join("")}</nav><div class="nav-actions"><button class="icon-btn" data-action="theme" aria-label="Switch to ${theme === "dark" ? "light" : "dark"} theme">${icon(theme === "dark" ? "sun" : "moon")}</button><a href="#/dashboard" class="icon-btn account-link" aria-label="${signed ? "Customer dashboard" : "Sign in"}">${icon("user-round")}</a><a class="btn small primary nav-order" href="#/order">Place an Order ${icon("arrow-up-right")}</a><button class="icon-btn menu-toggle" data-action="menu" aria-label="Toggle navigation" aria-expanded="${menuOpen}">${icon(menuOpen ? "x" : "menu")}</button></div></div><nav aria-label="Mobile navigation" class="mobile-nav ${menuOpen ? "open" : ""}">${[...nav, ["Place an Order", "/order"], ["Customer Dashboard", "/dashboard"]].map(([l, p]) => `<a href="#${p}">${l}</a>`).join("")}</nav></header>${!configured ? `<aside class="setup-strip"><span class="container">${icon("info")} <strong>Setup preview</strong> Firebase is not connected; orders and accounts are unavailable. <a href="#/setup">Setup guide ${icon("arrow-right")}</a></span></aside>` : connectionNotice()}<main id="main" tabindex="-1"></main><footer class="footer"><div class="container footer-grid"><div><a href="#/" class="brand"><span class="brand-symbol">${icon("braces")}</span><span><strong>${esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><p>Thoughtful digital work.<br>Built around your next big idea.</p><span class="location">${icon("map-pin")} ${esc(settings.location)}</span></div><div><h3>Discover</h3><a href="#/about">About us</a><a href="#/services">Our services</a><a href="#/pricing">Pricing & quotations</a><a href="#/contact">Contact us</a></div><div><h3>Your project</h3><a href="#/order">Place an order</a><a href="#/track">Track your order</a><a href="#/dashboard">Customer dashboard</a><a href="#/terms">Terms of service</a><a href="#/privacy">Privacy policy</a><a href="#/refunds">Cancellation & refunds</a><a href="#/acceptable-use">Acceptable use</a></div><div><h3>Let’s work together</h3><p>${esc(settings.hours || "Business hours: to be configured.")}</p>${wa("Hello, I would like to discuss a project.", "Start a conversation", "btn outline small")}<a href="#/admin" class="staff-link">Staff sign in ${icon("arrow-up-right")}</a></div></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(settings.name)}.</span><span>Designed with clarity. Built for possibility.</span></div></footer>${["/order", "/contact", "/admin"].includes(current()) || (!signed && current() === "/dashboard") ? "" : `<div class="floating-contact">${wa("Hello Dev Brian Digital Lab. I would like to enquire about a service.", "WhatsApp", "floating-wa")}</div>`}`;
 }
 function heading(kicker, title, text = "") {
   return `<div class="page-heading"><span class="eyebrow">${esc(kicker)}</span><h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ""}</div>`;
 }
 function priceNote() {
-  return `<div class="notice">${icon("info")}<span>${services.some((s) => s.placeholder) ? "Prices are editable launch placeholders, not confirmed business rates. " : ""}Final quotations may vary with scope. No payment is collected on this website.</span></div>`;
+  if (current() === "/") return `<div class="all-services-cta"><a class="btn primary" href="#/services">View all services ${icon("arrow-right")}</a></div>`;
+  return `<p class="muted fineprint quotation-note">Final quotations depend on scope and are confirmed before work starts. No payment is collected on this website.</p>`;
 }
 function cards(list = services) {
   return `<div class="preview-controls"><button class="btn small outline" type="button" data-action="toggle-previews" aria-pressed="${document.documentElement.dataset.previews === "paused"}">${document.documentElement.dataset.previews === "paused" ? "Play" : "Pause"} previews</button><span class="muted fineprint">Illustrative previews · not customer projects</span></div><div class="service-grid">${list.map((s) => `<article class="service-card" data-service="${esc(s.id)}">${servicePreview(s.id)}<div class="service-top"><span class="service-icon">${icon(s.icon)}</span><span class="service-number">${String(s.sort).padStart(2, "0")}</span></div><h3>${esc(s.name)}</h3><p>${esc(s.description)}</p>${s.rating != null ? `<div class="service-rating" aria-label="Owner-set service score ${esc(s.rating)} out of 5">★ ${esc(s.rating)} / 5 <small>Owner-set service score · not customer reviews</small></div>` : `<div class="service-rating muted"><small>No service score published yet</small></div>`}<div class="service-meta"><span>Starting from <strong>${money(s.startingPrice)}</strong></span>${badge(s.available ? "Available" : "Unavailable")}</div><div class="service-links"><a class="btn primary service-order" href="#/order?service=${encodeURIComponent(s.id)}">${s.available ? "Order for this service" : "View availability"} ${icon("arrow-up-right")}</a>${wa(`🛠️ Service: ${s.name}\n📝 What I need: __________`, "Enquire", "enquire-link")}</div></article>`).join("")}</div>`;
@@ -300,7 +308,7 @@ function updateServiceSummary() {
   if (!form) return;
   const s = serviceById(form.serviceId.value);
   $("#order-service-summary").innerHTML = s
-    ? `${badge(s.available ? "Available" : "Unavailable")} <span>${money(s.startingPrice)} starting estimate · ${esc(s.deliveryTime)}</span><small>${esc(s.priceDescription)} ${s.placeholder ? "Editable placeholder rate." : ""}</small>`
+    ? `${badge(s.available ? "Available" : "Unavailable")} <span>${money(s.startingPrice)} starting estimate · ${esc(s.deliveryTime)}</span><small>${esc(s.priceDescription)} </small>`
     : "";
   const fixed = form.pricingMode.querySelector('[value="fixed"]');
   fixed.disabled = !s || s.fixedPrice == null;
@@ -732,7 +740,7 @@ document.addEventListener("submit", async (e) => {
         throw new Error(
           "The official WhatsApp number has not been configured. Please try again once the owner has supplied it.",
         );
-      location.assign(link);
+      showWhatsAppComposer(link);
     } else if (form.id === "admin-filter") {
       adminSearch = d.search.trim();
       adminFilter = d.status;
@@ -1040,6 +1048,8 @@ document.addEventListener("keydown", (e) => {
 async function refreshPublic(repaint = true) {
   if (!configured) return;
   try {
+    catalogueState = "loading";
+    if (repaint && !$("#auth-form")) render();
     const live = await api.publicData();
     if (live.services.length !== 10 || !live.settings || !live.content)
       throw new Error("Database not seeded. Complete the setup guide.");
@@ -1052,10 +1062,13 @@ async function refreshPublic(repaint = true) {
     };
     content = { ...INITIAL_CONTENT, ...live.content };
     catalogReady = true;
+    catalogueState = "ready";
     if (repaint && !$("#auth-form")) render();
   } catch (e) {
     catalogReady = false;
-    toast(`Live data could not load: ${friendlyError(e)}`, true);
+    catalogueState = "error";
+    catalogueProblem = catalogueIssue(e);
+    console.warn("Public catalogue load failed", { code: e?.code || "catalogue/not-seeded", message: e?.message });
     if (repaint && !$("#auth-form")) render();
   }
 }

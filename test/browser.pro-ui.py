@@ -22,7 +22,7 @@ with sync_playwright() as p:
  check('Every order action is a prominent button',page.locator('.service-order.btn.primary').count()==10 and all(x>=48 for x in page.locator('.service-order').evaluate_all('(els)=>els.map(e=>e.getBoundingClientRect().height)')))
  link=page.locator('.service-card[data-service=cv-creation] .enquire-link').get_attribute('href')
  message=parse_qs(urlparse(link).query)['text'][0]
- check('Enquiry includes real emoji and blank guest name without percent-encoded visible text',all(t in message for t in ['👋','😊','Name: __________','Service: CV CREATION','What I need: __________','Source: DEV BRIAN DIGITAL LAB website']) and '%20' not in message)
+ check('Enquiry includes real emoji and blank guest name without percent-encoded visible text',all(t in message for t in ['👋','😊','Name: __________','Service: CV CREATION','What I need: __________','From: DEV BRIAN DIGITAL LAB website']) and '%20' not in message)
  check('WhatsApp recipient remains the designated owner',urlparse(link).path=='/254748950572')
  page.locator('[data-action=toggle-previews]').click()
  check('Preview pause controls all animation',page.locator('.demo-paper').evaluate('(el)=>getComputedStyle(el).animationPlayState')=='paused')

@@ -1,3 +1,5 @@
+**Latest revision:** See LATEST-UPDATE.md for current WhatsApp behaviour, connection diagnostics and this round’s verification scope. Older entries below describe earlier releases.
+
 # Netlify, Google sign-in and owner setup
 
 ## Why the deployed page said “not configured”

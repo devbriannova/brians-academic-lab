@@ -1,3 +1,5 @@
+**Latest revision:** See LATEST-UPDATE.md for current WhatsApp behaviour, connection diagnostics and this round’s verification scope. Older entries below describe earlier releases.
+
 # Test results and launch verification
 
 Tested during this development handoff using Node.js 22 and 24 (the final frontend toolchain requires 24.12+), a real headless Chromium browser and local Firebase emulators. Synthetic names, numbers and email addresses occur only in tests and emulator records, not as business contact information or testimonials.
