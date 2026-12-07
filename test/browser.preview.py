@@ -74,7 +74,7 @@ with sync_playwright() as p:
  page.locator('[name=name]').fill('Sample Enquiry')
  page.locator('[name=message]').fill('I need help formatting a document.')
  check('Owner-supplied WhatsApp number used',any('wa.me/254748950572?' in a for a in page.locator('a').evaluate_all('(els)=>els.map(a=>a.href)')))
- check('WhatsApp message identifies website source',any('DEV%20BRIAN%20DIGITAL%20LAB%20webpage' in a for a in page.locator('a').evaluate_all('(els)=>els.map(a=>a.href)')))
+ check('WhatsApp message identifies website source',any('DEV%20BRIAN%20DIGITAL%20LAB%20website' in a for a in page.locator('a').evaluate_all('(els)=>els.map(a=>a.href)')))
  page.locator('[data-action=theme]').click()
  check('Light theme switches',page.locator('html').get_attribute('data-theme')=='light')
  page.evaluate("location.hash='/'");page.wait_for_timeout(100)

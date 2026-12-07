@@ -217,7 +217,7 @@ export function friendlyError(error) {
     "auth/operation-not-allowed":
       "This sign-in provider is disabled. Enable Google or Email/Password in Firebase Console → Authentication → Sign-in method.",
     "auth/popup-blocked":
-      "The browser blocked the Google window. Allow popups or use Continue with Google via redirect.",
+      "The browser blocked the Google window. Allow popups or select Try Google in this tab.",
     "auth/popup-closed-by-user":
       "The Google window was closed. You can try again.",
     "auth/cancelled-popup-request":

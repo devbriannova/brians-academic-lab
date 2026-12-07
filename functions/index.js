@@ -1,3 +1,4 @@
+const sharp = require("sharp");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { initializeApp } = require("firebase-admin/app");
@@ -773,8 +774,8 @@ exports.saveSettings = call(
       whatsapp = V.optional(d.whatsapp, "WhatsApp", 20);
     if (whatsapp && !/^\+?[1-9][0-9]{7,14}$/.test(whatsapp))
       V.fail("WhatsApp must be an international number with 8–15 digits.");
-    let photo;
-    try { photo = profileUrl(d.profilePhotoUrl); } catch (e) { V.fail(e.message); }
+    const currentSettings = (await db.doc("public/settings").get()).data() || {};
+    const photo = currentSettings.profilePhotoUrl || "";
     return publicWrite(r, "settings", {
       name: V.text(d.name, "Business name", 3, 120),
       owner: V.text(d.owner, "Owner", 2, 120),
@@ -793,6 +794,39 @@ exports.saveSettings = call(
   "admin-write",
   30,
 );
+
+exports.uploadProfilePhoto = call(async (r) => {
+  const value = r.data?.imageBase64;
+  if (typeof value !== "string" || !value.length || value.length > 2800000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value))
+    V.fail("Choose a valid profile photo up to 2 MB after cropping.");
+  const bytes = Buffer.from(value, "base64");
+  if (bytes.length > 2 * 1024 * 1024) V.fail("The cropped photo is too large.");
+  let image;
+  try {
+    const metadata = await sharp(bytes, { limitInputPixels: 16000000 }).metadata();
+    if (!["jpeg", "png", "webp"].includes(metadata.format) || (metadata.pages || 1) > 1)
+      V.fail("Use a static JPG, PNG or WebP photo.");
+    image = await sharp(bytes, { limitInputPixels: 16000000 }).rotate().resize(640, 640, { fit: "cover" }).jpeg({ quality: 88 }).toBuffer();
+  } catch (error) { V.fail("The image could not be decoded. Choose a static JPG, PNG or WebP photo."); }
+  const token = randomUUID();
+  const path = `profiles/${randomUUID()}.jpg`;
+  const file = bucket().file(path);
+  await file.save(image, { resumable: false, metadata: { contentType: "image/jpeg", cacheControl: "public,max-age=31536000,immutable", metadata: { firebaseStorageDownloadTokens: token } } });
+  const host = "https:" + "//firebasestorage.googleapis.com";
+  const url = `${host}/v0/b/${encodeURIComponent(bucket().name)}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
+  const previous = (await db.doc("public/settings").get()).data()?.profilePhotoPath;
+  try { await publicWrite(r, "settings", { profilePhotoUrl: url, profilePhotoPath: path }); }
+  catch (error) { await file.delete().catch(() => {}); throw error; }
+  if (typeof previous === "string" && /^profiles\/[a-zA-Z0-9-]+\.jpg$/.test(previous)) await bucket().file(previous).delete().catch(() => {});
+  return { url };
+}, "admin", "profile-upload", 10);
+exports.removeProfilePhoto = call(async (r) => {
+  const previous = (await db.doc("public/settings").get()).data()?.profilePhotoPath;
+  await publicWrite(r, "settings", { profilePhotoUrl: "", profilePhotoPath: "" });
+  if (typeof previous === "string" && /^profiles\/[a-zA-Z0-9-]+\.jpg$/.test(previous)) await bucket().file(previous).delete().catch(() => {});
+  return { removed: true };
+}, "admin", "profile-upload", 10);
+
 exports.cleanupExpiredDrafts = onSchedule(
   { schedule: "every 6 hours", region: "europe-west1", maxInstances: 1 },
   async () => {

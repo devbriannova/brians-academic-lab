@@ -1,0 +1,60 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from urllib.parse import urlparse,parse_qs
+import json,mimetypes
+root=Path(__file__).resolve().parents[1];base=root/'dist';out=root/'test-results'/'pro-preview';out.mkdir(parents=True,exist_ok=True)
+checks=[];errors=[]
+def check(name,value):
+ if not value: raise AssertionError(name)
+ checks.append(name)
+with sync_playwright() as p:
+ browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+ context=browser.new_context(viewport={'width':1440,'height':1000})
+ def route(r):
+  if r.request.url.startswith('http://127.0.0.1:4173/'):
+   file=base/(urlparse(r.request.url).path.lstrip('/') or 'index.html')
+   if file.is_file():r.fulfill(path=str(file),content_type=mimetypes.guess_type(str(file))[0] or 'application/octet-stream')
+   else:r.fulfill(status=404,body='Not found')
+  else:r.abort()
+ context.route('**/*',route);page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+ page.goto('http://127.0.0.1:4173/#/services');page.wait_for_timeout(1100)
+ check('All ten service cards have distinct illustrative previews',page.locator('.service-preview').count()==10 and len(set(page.locator('.service-preview').evaluate_all('(els)=>els.map(e=>e.className)')))==10)
+ check('Every order action is a prominent button',page.locator('.service-order.btn.primary').count()==10 and all(x>=48 for x in page.locator('.service-order').evaluate_all('(els)=>els.map(e=>e.getBoundingClientRect().height)')))
+ link=page.locator('.service-card[data-service=cv-creation] .enquire-link').get_attribute('href')
+ message=parse_qs(urlparse(link).query)['text'][0]
+ check('Enquiry includes real emoji and blank guest name without percent-encoded visible text',all(t in message for t in ['👋','😊','Name: __________','Service: CV CREATION','What I need: __________','Source: DEV BRIAN DIGITAL LAB website']) and '%20' not in message)
+ check('WhatsApp recipient remains the designated owner',urlparse(link).path=='/254748950572')
+ page.locator('[data-action=toggle-previews]').click()
+ check('Preview pause controls all animation',page.locator('.demo-paper').evaluate('(el)=>getComputedStyle(el).animationPlayState')=='paused')
+ page.locator('[data-action=toggle-previews]').click()
+ check('Preview play resumes animation',page.locator('.demo-paper').evaluate('(el)=>getComputedStyle(el).animationPlayState')=='running')
+ page.emulate_media(reduced_motion='reduce')
+ check('Reduced motion disables miniature animations',page.locator('.demo-paper').evaluate('(el)=>getComputedStyle(el).animationName')=='none')
+ page.emulate_media(reduced_motion='no-preference')
+ check('Service desktop does not overflow',page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+ for idx,cardidx in enumerate([0,3,6,9]):
+  page.locator('.service-card').nth(cardidx).scroll_into_view_if_needed();page.screenshot(path=str(out/f'services-desktop-{idx+1}.png'))
+ page.set_viewport_size({'width':390,'height':844});page.locator('.service-card').first.scroll_into_view_if_needed()
+ check('Service mobile does not overflow',page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+ page.screenshot(path=str(out/'service-mobile.png'))
+ page.locator('.service-card').first.locator('.service-order').click();page.wait_for_timeout(200)
+ check('Card action leads straight to a confirmed service',page.locator('select[name=serviceId]').count()==0 and page.locator('[name=serviceId]').input_value()=='assignment-formatting')
+ page.locator('[name=fullName]').fill('Keep My Details')
+ page.locator('[data-action=change-order-service]').click()
+ check('Changing service preserves entered customer details',page.locator('[name=fullName]').input_value()=='Keep My Details')
+ page.locator('select[name=serviceId]').select_option('cv-creation')
+ check('Choosing a service removes the redundant dropdown',page.locator('select[name=serviceId]').count()==0 and page.locator('[name=serviceId]').input_value()=='cv-creation')
+ check('Selected service form fits mobile',page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+ page.locator('.selected-service').scroll_into_view_if_needed();page.screenshot(path=str(out/'order-mobile.png'))
+ page.goto('http://127.0.0.1:4173/#/dashboard?mode=signup');page.wait_for_timeout(700)
+ check('Technical redirect explanation is absent under Google',page.locator('.google-redirect').count()==0 and 'Google via redirect' not in page.locator('#main').inner_text())
+ check('Registration consent remains required',page.locator('[name=terms]').count()==1)
+ check('Mobile authentication fits viewport',page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+ page.locator('#auth-form').scroll_into_view_if_needed();page.screenshot(path=str(out/'auth-mobile.png'))
+ page.set_viewport_size({'width':1440,'height':1000});page.goto('http://127.0.0.1:4173/#/order?service=cv-creation');page.wait_for_timeout(100)
+ check('Draft-policy production submission remains blocked',page.locator('#order-form button[type=submit]').is_disabled())
+ page.screenshot(path=str(out/'order-desktop.png'))
+ check('No frontend runtime errors',not errors)
+ browser.close()
+(root/'test-results'/'pro-ui-checks.json').write_text(json.dumps({'checks':checks,'errors':errors,'network':'External requests blocked. No live OAuth or cloud deployment verified.'},indent=2))
+print(f'PRO_UI_TOTAL={len(checks)}')

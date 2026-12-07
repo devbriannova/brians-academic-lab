@@ -1,3 +1,4 @@
+import { getStorage as getStorageAdmin } from "firebase-admin/storage";
 import assert from "node:assert/strict";
 import { initializeApp as initAdmin } from "firebase-admin/app";
 import { getFirestore as adminDb } from "firebase-admin/firestore";
@@ -388,19 +389,26 @@ await staff.call("saveSettings", {
 const profile = (await db.doc("public/settings").get()).data();
 check(
   "Editable profile saves without letting settings forge or revoke the badge",
-  profile.profilePhotoUrl === "https://example.com/owner.jpg" &&
+  !profile.profilePhotoUrl &&
     profile.ownerVerified === true &&
     profile.ownerAccountEmail === "devbriannova@gmail.com",
 );
-await denied(
-  "Unsafe profile photo scheme is rejected",
-  () =>
-    staff.call("saveSettings", {
-      ...BRAND,
-      profilePhotoUrl: "javascript:alert(1)",
-    }),
-  "functions/invalid-argument",
-);
+await staff.call("saveSettings", { ...BRAND, profilePhotoUrl: "javascript:alert(1)" });
+check("Settings cannot inject a client-supplied profile image URL", !(await db.doc("public/settings").get()).data().profilePhotoUrl);
+await denied("Customers cannot upload a public founder photo", () => alice.call("uploadProfilePhoto", { imageBase64: "eA==" }), "functions/permission-denied");
+await denied("Malformed profile images are rejected", () => staff.call("uploadProfilePhoto", { imageBase64: "eA==" }), "functions/invalid-argument");
+const { createRequire } = await import("node:module");
+const sharp = createRequire(new URL("../functions/package.json", import.meta.url))("sharp");
+const syntheticPhoto = await sharp({ create: { width: 800, height: 600, channels: 3, background: { r: 88, g: 55, b: 144 } } }).png().toBuffer();
+const uploadedPhoto = await staff.call("uploadProfilePhoto", { imageBase64: syntheticPhoto.toString("base64") });
+const photoSettings = (await db.doc("public/settings").get()).data();
+const storedPhoto = (await getStorageAdmin().bucket().file(photoSettings.profilePhotoPath).download())[0];
+const storedMeta = await sharp(storedPhoto).metadata();
+check("Profile uploads are decoded resized stripped and stored as square JPEG", storedMeta.width === 640 && storedMeta.height === 640 && storedMeta.format === "jpeg" && !storedMeta.exif && uploadedPhoto.url === photoSettings.profilePhotoUrl);
+await staff.call("saveSettings", { ...BRAND, profilePhotoUrl: "" });
+check("Saving profile text preserves the uploaded photo", (await db.doc("public/settings").get()).data().profilePhotoUrl === uploadedPhoto.url);
+await staff.call("removeProfilePhoto");
+check("Removing profile photo clears the public field and stored object", !(await db.doc("public/settings").get()).data().profilePhotoUrl && !(await getStorageAdmin().bucket().file(photoSettings.profilePhotoPath).exists())[0]);
 await staff.call("saveSettings", { ...BRAND, profilePhotoUrl: "" });
 await deleteApp(ownerClient.app);
 console.log(`FLOW_TOTAL=${passed}`);

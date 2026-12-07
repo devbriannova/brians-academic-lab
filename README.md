@@ -200,8 +200,19 @@ Read **NETLIFY-SETUP.md** for the missing-configuration fix and required console
 
 The designated owner is **devbriannova@gmail.com**. Deploy the updated functions, then sign in with that verified email; the server-checked owner endpoint grants administrator/owner claims and the public Verified owner badge. Alternatively, an authorized operator can run `npm run seed -- owner`. Client-supplied emails or badge flags cannot grant privileges.
 
-Administrators can edit the founder’s public name, bio and HTTPS photo URL in Business settings, and descriptions, KSh prices and optional 0–5 service scores in Services & prices. Scores are labeled owner-set, not customer reviews. No owner portrait was invented; the badge is server-controlled.
+Administrators can edit the founder’s public name and bio and upload/crop their own photo in Business settings, and descriptions, KSh prices and optional 0–5 service scores in Services & prices. Scores are labeled owner-set, not customer reviews. No owner portrait was invented; the badge is server-controlled.
 
 WhatsApp enquiries use **254748950572** with greeting, emojis, website source and optional visitor-entered name/reply email/service. The visitor still chooses to send in WhatsApp; tracking secrets and files are excluded. The floating shortcut is omitted on signed-out dashboard/staff authentication pages so it cannot cover the mobile form; footer/contact links remain available.
 
 The final source and configured static build are included. Tests are local/offline or emulator-based, not proof of cloud deployment or successful live Google OAuth. Draft-policy order guards remain intact.
+
+## Professional UI refinement
+
+- WhatsApp messages use real emojis, readable line breaks and a clearly labeled website source. Guest names remain blank to complete; signed-in names are used when available. Messages are URL-encoded exactly once.
+- Removed the persistent technical explanation/redirect link under Google. An alternate sign-in button is offered only when a blocked popup requires it; policy consent remains intact.
+- Each of the exact ten service cards has a distinct lightweight animated illustration and a prominent full-width order button. These are illustrative demonstrations, not customer work. Pause/play and reduced motion are supported.
+- Selecting a service confirms it directly; there is no repeat dropdown. Change service opens the selector in place without clearing entered details.
+- Founder photo editing supports tap/drag upload, square crop, zoom, position sliders, pointer dragging, rotation, reset and cancel. Save business settings publishes the image through the administrator-checked server.
+- Floating WhatsApp shortcuts are omitted from order/contact/admin forms to keep controls unobstructed.
+
+**Deploy the updated functions as well as the frontend for photo uploads.** Follow NETLIFY-SETUP.md. The release is tested locally, not deployed to your cloud project.

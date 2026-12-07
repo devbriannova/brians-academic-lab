@@ -159,3 +159,13 @@ Coverage includes exact verified-owner identity enforcement, server validation o
 Final authentication and founder/admin renders were inspected. A floating WhatsApp shortcut covering mobile authentication text was removed from signed-out authentication routes; authentication renders were checked again after the entry animation finished. No founder portrait or customer review was fabricated.
 
 The ZIP is reopened to check configuration, production assets, ten services, documentation and exclusion of dependency/cache/log folders. Netlify publication, real-device OAuth, Firebase console setup, functions deployment and owner claim activation remain operator acceptance steps.
+
+## Latest professional UI refinement — supersedes previous totals
+
+**241 checks passed:** 39 unit/configuration tests, 43 callable emulator flows, 8 security-rule tests, 23 connected browser checks, 110 offline browser checks and 18 public-configured UI checks. A functions discovery timeout on one run was resolved by allowing a longer local startup; the subsequent emulator run passed.
+
+New acceptance coverage verifies all ten distinct previews, 48px-or-taller order buttons, emoji message round-trip encoding, correct WhatsApp recipient, blank guest name, preview pause/play, reduced motion, direct service selection, change-service input retention, cleaned Google UI, persisted crop upload through the emulator backend and signed-in contact prefilling. Server upload cases include non-admin rejection and invalid image rejection.
+
+Desktop/mobile renders were inspected for service cards, selected-service forms, authentication and the crop editor. Two visual issues were corrected: contained the document miniature and omitted the floating shortcut from order/contact/admin forms. The affected mobile renders were rechecked. The final production build was rebuilt with emulator mode disabled, and the ZIP reopened for integrity/configuration checks.
+
+Cloud OAuth, App Check enforcement, Netlify publication and real-device drag/crop behaviour still require live acceptance. The synthetic test photo is not included as a founder portrait. Production draft-policy ordering guards remain active.
