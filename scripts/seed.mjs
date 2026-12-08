@@ -52,7 +52,13 @@ if (action === "admin") {
     content: INITIAL_CONTENT,
   })) {
     const ref = db.doc(`public/${key}`);
-    if (!(await ref.get()).exists) await ref.create(data);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) await ref.create(data);
+    else {
+      const existing = snapshot.data();
+      const missing = Object.fromEntries(Object.entries(data).filter(([field]) => existing[field] === undefined));
+      if (Object.keys(missing).length) await ref.set(missing, { merge: true });
+    }
   }
   console.log(
     `Seed complete: ${created} missing services created. Existing business settings and prices were preserved.`,

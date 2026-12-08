@@ -1,3 +1,7 @@
+# Current owner/profile update
+
+See **OWNER-DASHBOARD-UPDATE.md** for the latest changes, required backend deployment and this round's actual verification results. Earlier counts below are historical.
+
 # Latest update: service button, WhatsApp and connection diagnostics
 
 ## What changed

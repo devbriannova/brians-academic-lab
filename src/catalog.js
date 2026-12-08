@@ -10,6 +10,8 @@ export const BRAND = {
   profileName: "Dev Brian",
   profilePhotoUrl: "",
   profileBio: "Digital services, thoughtful design and practical technology in Kenya.",
+  instagram: "_.encrypted_soul",
+  twitter: "devbriann",
   ownerVerified: false,
 };
 export const STATUSES = [

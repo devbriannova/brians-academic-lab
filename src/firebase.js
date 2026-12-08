@@ -119,6 +119,14 @@ export const api = {
     }
     return onAuthStateChanged(auth, callback);
   },
+  async updateDisplayName(name) {
+    ready();
+    if (!auth.currentUser || auth.currentUser.isAnonymous) throw new Error("Sign in to update your profile name.");
+    const clean = String(name || "").trim();
+    if (clean.length < 2 || clean.length > 120) throw new Error("Use a name between 2 and 120 characters.");
+    await updateProfile(auth.currentUser, { displayName: clean });
+    return clean;
+  },
   async roles() {
     if (!auth?.currentUser) return {};
     return (await auth.currentUser.getIdTokenResult(true)).claims;
@@ -244,6 +252,10 @@ export function friendlyError(error) {
     "functions/unavailable": "The server is unavailable. Please retry later.",
     "functions/not-found":
       "No matching order was found, or the verification code is incorrect.",
+    "functions/internal":
+      "The backend returned an internal error. The owner should confirm the latest functions and Firestore indexes are deployed, then try again.",
+    "functions/failed-precondition":
+      "A required backend setup step is incomplete. The owner should check the deployment and database configuration.",
   };
   return (
     messages[code] || error.message || "Something went wrong. Please try again."

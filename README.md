@@ -1,3 +1,7 @@
+# Current owner/profile update
+
+See **OWNER-DASHBOARD-UPDATE.md** for the latest changes, required backend deployment and this round's actual verification results. Earlier counts below are historical.
+
 **Latest revision:** See LATEST-UPDATE.md for current WhatsApp behaviour, connection diagnostics and this round’s verification scope. Older entries below describe earlier releases.
 
 # DEV BRIAN DIGITAL LAB

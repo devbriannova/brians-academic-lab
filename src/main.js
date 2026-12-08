@@ -3,6 +3,7 @@ import { catalogueIssue } from "./connection-status.js";
 import { servicePreview } from "./service-previews.js";
 import { photoEditorMarkup, initPhotoEditor, croppedPhoto, clearPhotoEditor } from "./photo-editor.js";
 import "./styles.css";
+import "./admin-ui.css";
 import {
   createIcons,
   Braces,
@@ -58,6 +59,11 @@ import {
   MousePointer2,
   Clapperboard,
   Sheet,
+  Camera,
+  AtSign,
+  TrendingUp,
+  Activity,
+  CalendarDays,
 } from "lucide";
 const icons = {
   Braces,
@@ -113,6 +119,11 @@ const icons = {
   MousePointer2,
   Clapperboard,
   Sheet,
+  Camera,
+  AtSign,
+  TrendingUp,
+  Activity,
+  CalendarDays,
 };
 import { api, friendlyError, configured } from "./firebase.js";
 import policies from "./policies.json";
@@ -199,6 +210,14 @@ function toast(message, error = false) {
 function hydrate() {
   createIcons({ icons, attrs: { "stroke-width": 1.7 } });
 }
+function accountName(u = user) {
+  if (!u || u.isAnonymous) return "Guest";
+  const raw = String(u.displayName || "").trim();
+  const owner = String(u.email || "").toLowerCase() === "devbriannova@gmail.com";
+  if (!raw || /^(unknown|user|null|undefined)$/i.test(raw)) return owner ? "Dev Brian" : "Customer";
+  return raw;
+}
+function avatarInitial(u = user) { return esc(accountName(u).slice(0, 1).toUpperCase()); }
 function webpageMessage(message, sender = "") {
   const name = sender.trim() || (!user?.isAnonymous ? user?.displayName?.trim() : "") || "__________";
   let request = String(message || "").trim();
@@ -212,10 +231,15 @@ ${request}
 
 Thank you! 😊`;
 }
+function socialLinks() {
+  const ig = String(settings.instagram || "").trim().replace(/^@/, "");
+  const x = String(settings.twitter || "").trim().replace(/^@/, "");
+  return `${ig ? `<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">${icon("camera")} Instagram</a>` : ""}${x ? `<a href="https://x.com/${encodeURIComponent(x)}" target="_blank" rel="noopener noreferrer" aria-label="X">${icon("at-sign")} X</a>` : ""}${settings.email ? `<a href="mailto:${esc(settings.email)}" aria-label="Email">${icon("mail")} Email</a>` : ""}`;
+}
 function ownerProfile() {
   const photo = String(settings.profilePhotoUrl || "");
   const safePhoto = /^https:\/\//i.test(photo) && !/[<>"']/.test(photo);
-  return `<article class="panel owner-profile"><div class="profile-avatar">${safePhoto ? `<img src="${esc(photo)}" alt="${esc(settings.profileName || settings.owner)} profile photo" loading="lazy" referrerpolicy="no-referrer">` : `<span aria-label="Profile photo not added">${esc((settings.profileName || settings.owner || "B").slice(0, 1))}</span>`}</div><div><span class="eyebrow">MEET THE FOUNDER</span><h2>${esc(settings.profileName || settings.owner)}</h2>${settings.ownerVerified === true && settings.ownerAccountEmail === "devbriannova@gmail.com" ? `<span class="verified-badge" title="Designated owner account verified by Firebase">${icon("badge-check")} Verified owner</span>` : '<span class="muted fineprint">Founder · account verification pending</span>'}<p>${esc(settings.profileBio || "")}</p><a href="mailto:devbriannova@gmail.com">devbriannova@gmail.com</a></div></article>`;
+  return `<article class="panel owner-profile"><div class="profile-avatar">${safePhoto ? `<img src="${esc(photo)}" alt="${esc(settings.profileName || settings.owner)} profile photo" loading="lazy" referrerpolicy="no-referrer">` : `<span aria-label="Profile photo not added">${esc((settings.profileName || settings.owner || "B").slice(0, 1))}</span>`}</div><div><span class="eyebrow">MEET THE FOUNDER</span><h2>${esc(settings.profileName || settings.owner)}</h2>${settings.ownerVerified === true && settings.ownerAccountEmail === "devbriannova@gmail.com" ? `<span class="verified-badge" title="Designated owner account verified by Firebase">${icon("badge-check")} Verified owner</span>` : '<span class="muted fineprint">Founder · account verification pending</span>'}<p>${esc(settings.profileBio || "")}</p><div class="social-links">${socialLinks()}</div></div></article>`;
 }
 function wa(message, label = "WhatsApp enquiry", cls = "btn ghost") {
   const link = whatsappLink(settings.whatsapp, webpageMessage(message));
@@ -235,7 +259,7 @@ function connectionNotice() {
 function shell() {
   const signed = user && !user.isAnonymous;
   $("#app").innerHTML =
-    `<header class="header"><div class="container nav-wrap"><a href="#/" class="brand" aria-label="Dev Brian Digital Lab home"><span class="brand-symbol">${icon("braces")}</span><span><strong>${settings.name === BRAND.name ? 'DEV BRIAN<span class="brand-purple"> DIGITAL LAB</span>' : esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><nav aria-label="Main navigation" class="desktop-nav">${nav.map(([label, path]) => `<a href="#${path}" class="${current() === path ? "active" : ""}">${label}</a>`).join("")}</nav><div class="nav-actions"><button class="icon-btn" data-action="theme" aria-label="Switch to ${theme === "dark" ? "light" : "dark"} theme">${icon(theme === "dark" ? "sun" : "moon")}</button><a href="#/dashboard" class="icon-btn account-link" aria-label="${signed ? "Customer dashboard" : "Sign in"}">${icon("user-round")}</a><a class="btn small primary nav-order" href="#/order">Place an Order ${icon("arrow-up-right")}</a><button class="icon-btn menu-toggle" data-action="menu" aria-label="Toggle navigation" aria-expanded="${menuOpen}">${icon(menuOpen ? "x" : "menu")}</button></div></div><nav aria-label="Mobile navigation" class="mobile-nav ${menuOpen ? "open" : ""}">${[...nav, ["Place an Order", "/order"], ["Customer Dashboard", "/dashboard"]].map(([l, p]) => `<a href="#${p}">${l}</a>`).join("")}</nav></header>${!configured ? `<aside class="setup-strip"><span class="container">${icon("info")} <strong>Setup preview</strong> Firebase is not connected; orders and accounts are unavailable. <a href="#/setup">Setup guide ${icon("arrow-right")}</a></span></aside>` : connectionNotice()}<main id="main" tabindex="-1"></main><footer class="footer"><div class="container footer-grid"><div><a href="#/" class="brand"><span class="brand-symbol">${icon("braces")}</span><span><strong>${esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><p>Thoughtful digital work.<br>Built around your next big idea.</p><span class="location">${icon("map-pin")} ${esc(settings.location)}</span></div><div><h3>Discover</h3><a href="#/about">About us</a><a href="#/services">Our services</a><a href="#/pricing">Pricing & quotations</a><a href="#/contact">Contact us</a></div><div><h3>Your project</h3><a href="#/order">Place an order</a><a href="#/track">Track your order</a><a href="#/dashboard">Customer dashboard</a><a href="#/terms">Terms of service</a><a href="#/privacy">Privacy policy</a><a href="#/refunds">Cancellation & refunds</a><a href="#/acceptable-use">Acceptable use</a></div><div><h3>Let’s work together</h3><p>${esc(settings.hours || "Business hours: to be configured.")}</p>${wa("Hello, I would like to discuss a project.", "Start a conversation", "btn outline small")}<a href="#/admin" class="staff-link">Staff sign in ${icon("arrow-up-right")}</a></div></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(settings.name)}.</span><span>Designed with clarity. Built for possibility.</span></div></footer>${["/order", "/contact", "/admin"].includes(current()) || (!signed && current() === "/dashboard") ? "" : `<div class="floating-contact">${wa("Hello Dev Brian Digital Lab. I would like to enquire about a service.", "WhatsApp", "floating-wa")}</div>`}`;
+    `<header class="header"><div class="container nav-wrap"><a href="#/" class="brand" aria-label="Dev Brian Digital Lab home"><span class="brand-symbol">${icon("braces")}</span><span><strong>${settings.name === BRAND.name ? 'DEV BRIAN<span class="brand-purple"> DIGITAL LAB</span>' : esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><nav aria-label="Main navigation" class="desktop-nav">${nav.map(([label, path]) => `<a href="#${path}" class="${current() === path ? "active" : ""}">${label}</a>`).join("")}</nav><div class="nav-actions"><button class="icon-btn" data-action="theme" aria-label="Switch to ${theme === "dark" ? "light" : "dark"} theme">${icon(theme === "dark" ? "sun" : "moon")}</button><a href="#/dashboard" class="icon-btn account-link" aria-label="${signed ? "Customer dashboard" : "Sign in"}">${icon("user-round")}</a><a class="btn small primary nav-order" href="#/order">Place an Order ${icon("arrow-up-right")}</a><button class="icon-btn menu-toggle" data-action="menu" aria-label="Toggle navigation" aria-expanded="${menuOpen}">${icon(menuOpen ? "x" : "menu")}</button></div></div><nav aria-label="Mobile navigation" class="mobile-nav ${menuOpen ? "open" : ""}">${[...nav, ["Place an Order", "/order"], ["Customer Dashboard", "/dashboard"]].map(([l, p]) => `<a href="#${p}">${l}</a>`).join("")}</nav></header>${!configured ? `<aside class="setup-strip"><span class="container">${icon("info")} <strong>Setup preview</strong> Firebase is not connected; orders and accounts are unavailable. <a href="#/setup">Setup guide ${icon("arrow-right")}</a></span></aside>` : connectionNotice()}<main id="main" tabindex="-1"></main><footer class="footer"><div class="container footer-grid"><div><a href="#/" class="brand"><span class="brand-symbol">${icon("braces")}</span><span><strong>${esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><p>Thoughtful digital work.<br>Built around your next big idea.</p><span class="location">${icon("map-pin")} ${esc(settings.location)}</span></div><div><h3>Discover</h3><a href="#/about">About us</a><a href="#/services">Our services</a><a href="#/pricing">Pricing & quotations</a><a href="#/contact">Contact us</a></div><div><h3>Your project</h3><a href="#/order">Place an order</a><a href="#/track">Track your order</a><a href="#/dashboard">Customer dashboard</a><a href="#/terms">Terms of service</a><a href="#/privacy">Privacy policy</a><a href="#/refunds">Cancellation & refunds</a><a href="#/acceptable-use">Acceptable use</a></div><div><h3>Let’s work together</h3><p>${esc(settings.hours || "Business hours: to be configured.")}</p><div class="social-links" aria-label="Social links">${socialLinks()}</div>${wa("Hello, I would like to discuss a project.", "Start a conversation", "btn outline small")}<a href="#/admin" class="staff-link">Staff sign in ${icon("arrow-up-right")}</a></div></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(settings.name)}.</span><span>Designed with clarity. Built for possibility.</span></div></footer>${["/order", "/contact", "/admin"].includes(current()) || (!signed && current() === "/dashboard") ? "" : `<div class="floating-contact">${wa("Hello Dev Brian Digital Lab. I would like to enquire about a service.", "WhatsApp", "floating-wa")}</div>`}`;
 }
 function heading(kicker, title, text = "") {
   return `<div class="page-heading"><span class="eyebrow">${esc(kicker)}</span><h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ""}</div>`;
@@ -301,7 +325,7 @@ function field(label, name, type = "text", value = "", attrs = "") {
 }
 function orderPage() {
   const s = serviceById(params().get("service"));
-  return `<section class="container section narrow">${heading("PLACE AN ORDER", "Let’s bring your idea to life.", "Share the details. Review your request. Get a clear next step.")}<div class="steps"><span class="active">01 · Your details</span><span>02 · Review</span><span>03 · Confirmation</span></div>${!configured || !catalogReady || !legalReady ? `<div class="notice warning">${icon("plug-zap")}<span>${!configured ? "Backend setup is required. You can explore the form, but submission is disabled." : !catalogReady ? "The live service catalogue is unavailable. Submission is disabled until it loads." : "Business policies are still drafts. Production ordering is disabled until the owner approves the policies and completes launch checks."}</span></div>` : ""}<form id="order-form" class="panel" novalidate><div class="form-grid">${s ? `<div class="full confirmed-order-service"><input type="hidden" name="serviceId" value="${esc(s.id)}"><div class="selected-service"><div><span class="eyebrow">YOUR SELECTED SERVICE</span><h2>${esc(s.name)}</h2></div><button type="button" class="btn small outline" data-action="change-order-service">Change service</button></div><small data-error="serviceId" class="field-error"></small></div>` : `<label class="field full"><span>Select a service *</span><select name="serviceId" required><option value="">Choose your service</option>${services.map((x) => `<option value="${esc(x.id)}" ${s?.id === x.id ? "selected" : ""} ${!x.available ? "disabled" : ""}>${esc(x.name)} · ${money(x.startingPrice)}${!x.available ? " · Unavailable" : ""}</option>`).join("")}</select><small data-error="serviceId" class="field-error"></small></label>`}<div class="full service-summary" id="order-service-summary"></div>${field("Full name *", "fullName", "text", user?.displayName || "", 'required autocomplete="name" maxlength="120"')}${field("Phone number *", "phone", "tel", "", 'required autocomplete="tel" placeholder="e.g. +254 …" maxlength="20"')}${field("Email address (optional)", "email", "email", !user?.isAnonymous ? user?.email || "" : "", 'autocomplete="email" maxlength="254"')}${field("Preferred delivery date *", "deliveryDate", "date", "", "required")}<label class="field full"><span>Your requirements *</span><textarea name="requirements" rows="5" minlength="10" maxlength="5000" required placeholder="Tell us about your project, scope, document length and any specific instructions."></textarea><small data-error="requirements" class="field-error"></small></label><label class="field full"><span>Pricing preference</span><select name="pricingMode"><option value="quote">Request a custom quotation</option><option value="fixed">Fixed-price scope, if available</option></select><small>We confirm the final quotation before starting work.</small></label><div class="field full"><span>Reference files (optional)</span><label class="upload-zone">${icon("cloud-upload")}<strong>Choose your reference documents</strong><small>PDF, Word, Excel, PowerPoint, JPG or PNG · 12 MB per file · up to 5 files</small><input id="order-files" type="file" multiple accept="${EXTENSIONS.map((e) => "." + e).join(",")}"></label><div id="selected-files"></div><small>Do not upload passwords, payment credentials or unnecessary identity documents.</small></div><label class="checkbox full"><input name="consent" type="checkbox" required><span>I agree to the <a href="#/terms" target="_blank" rel="noopener">terms of service</a>, acknowledge the <a href="#/privacy" target="_blank" rel="noopener">privacy policy</a> and confirm I may share these files.<small data-error="consent" class="field-error"></small></span></label></div><div class="form-footer"><span>${icon("lock-keyhole")} Your files stay private.</span><button class="btn primary" type="submit" ${!configured || !catalogReady || !legalReady ? "disabled" : ""}>Review my order ${icon("arrow-right")}</button></div></form><p class="muted fineprint">Guest orders receive a private verification code. Save it with your reference, or create an account in the same session to keep access in your dashboard.</p></section>`;
+  return `<section class="container section narrow">${heading("PLACE AN ORDER", "Let’s bring your idea to life.", "Share the details. Review your request. Get a clear next step.")}<div class="steps"><span class="active">01 · Your details</span><span>02 · Review</span><span>03 · Confirmation</span></div>${!configured || !catalogReady || !legalReady ? `<div class="notice warning">${icon("plug-zap")}<span>${!configured ? "Backend setup is required. You can explore the form, but submission is disabled." : !catalogReady ? "The live service catalogue is unavailable. Submission is disabled until it loads." : "Business policies are still drafts. Production ordering is disabled until the owner approves the policies and completes launch checks."}</span></div>` : ""}<form id="order-form" class="panel" novalidate><div class="form-grid">${s ? `<div class="full confirmed-order-service"><input type="hidden" name="serviceId" value="${esc(s.id)}"><div class="selected-service"><div><span class="eyebrow">YOUR SELECTED SERVICE</span><h2>${esc(s.name)}</h2></div><button type="button" class="btn small outline" data-action="change-order-service">Change service</button></div><small data-error="serviceId" class="field-error"></small></div>` : `<label class="field full"><span>Select a service *</span><select name="serviceId" required><option value="">Choose your service</option>${services.map((x) => `<option value="${esc(x.id)}" ${s?.id === x.id ? "selected" : ""} ${!x.available ? "disabled" : ""}>${esc(x.name)} · ${money(x.startingPrice)}${!x.available ? " · Unavailable" : ""}</option>`).join("")}</select><small data-error="serviceId" class="field-error"></small></label>`}<div class="full service-summary" id="order-service-summary"></div>${field("Full name *", "fullName", "text", user && !user.isAnonymous ? accountName() : "", 'required autocomplete="name" maxlength="120"')}${field("Phone number *", "phone", "tel", "", 'required autocomplete="tel" placeholder="e.g. +254 …" maxlength="20"')}${field("Email address (optional)", "email", "email", !user?.isAnonymous ? user?.email || "" : "", 'autocomplete="email" maxlength="254"')}${field("Preferred delivery date *", "deliveryDate", "date", "", "required")}<label class="field full"><span>Your requirements *</span><textarea name="requirements" rows="5" minlength="10" maxlength="5000" required placeholder="Tell us about your project, scope, document length and any specific instructions."></textarea><small data-error="requirements" class="field-error"></small></label><label class="field full"><span>Pricing preference</span><select name="pricingMode"><option value="quote">Request a custom quotation</option><option value="fixed">Fixed-price scope, if available</option></select><small>We confirm the final quotation before starting work.</small></label><div class="field full"><span>Reference files (optional)</span><label class="upload-zone">${icon("cloud-upload")}<strong>Choose your reference documents</strong><small>PDF, Word, Excel, PowerPoint, JPG or PNG · 12 MB per file · up to 5 files</small><input id="order-files" type="file" multiple accept="${EXTENSIONS.map((e) => "." + e).join(",")}"></label><div id="selected-files"></div><small>Do not upload passwords, payment credentials or unnecessary identity documents.</small></div><label class="checkbox full"><input name="consent" type="checkbox" required><span>I agree to the <a href="#/terms" target="_blank" rel="noopener">terms of service</a>, acknowledge the <a href="#/privacy" target="_blank" rel="noopener">privacy policy</a> and confirm I may share these files.<small data-error="consent" class="field-error"></small></span></label></div><div class="form-footer"><span>${icon("lock-keyhole")} Your files stay private.</span><button class="btn primary" type="submit" ${!configured || !catalogReady || !legalReady ? "disabled" : ""}>Review my order ${icon("arrow-right")}</button></div></form><p class="muted fineprint">Guest orders receive a private verification code. Save it with your reference, or create an account in the same session to keep access in your dashboard.</p></section>`;
 }
 function updateServiceSummary() {
   const form = $("#order-form");
@@ -361,7 +385,7 @@ function authForm(admin = false) {
   return `<section class="container section auth-width">${heading(admin ? "STAFF ACCESS" : "CUSTOMER PORTAL", admin ? "The lab, behind the scenes." : mode === "signup" ? "Make your projects feel connected." : mode === "reset" ? "Let’s recover your access." : "Welcome back to the lab.", admin ? "Administrator access is verified by the backend." : "Your documents, orders and updates — in one private place.")}<form id="auth-form" class="panel auth-card" data-mode="${mode}" data-admin="${admin}">${!configured ? '<div class="notice warning">Firebase is not configured. Authentication is unavailable.</div>' : ""}${mode === "signup" ? field("Full name", "name", "text", "", 'required autocomplete="name" maxlength="120"') : ""}${field("Email address", "email", "email", "", 'required autocomplete="email" maxlength="254"')}${mode !== "reset" ? field("Password", "password", "password", "", 'required minlength="12" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '"') : ""}${mode === "signup" ? '<p class="muted fineprint">Use at least 12 characters. Registration sends an email verification link. An account created in the same guest session keeps its existing orders.</p><label class="checkbox"><input name="terms" type="checkbox" required><span>I agree to the <a href="#/terms">terms of service</a> and acknowledge the <a href="#/privacy">privacy policy</a>.</span></label>' : ""}${mode === "login" ? `<label class="checkbox google-consent"><input name="googleConsent" type="checkbox"><span>For Google sign-in, I agree to the <a href="#/terms">terms</a> and acknowledge the <a href="#/privacy">privacy policy</a>.</span></label>` : ""}${mode !== "reset" ? `<div class="auth-orbit" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span></div><button class="btn google-btn full-btn" type="button" data-action="google-auth" ${!configured ? "disabled" : ""}><span class="google-mark" aria-hidden="true">G</span> Continue with Google</button><div class="auth-divider"><span>or use email</span></div>` : ""}<button class="btn primary full-btn" type="submit" ${!configured ? "disabled" : ""}>${mode === "signup" ? "Create account" : mode === "reset" ? "Send reset email" : "Sign in"} ${icon("arrow-right")}</button><div class="auth-links">${mode === "login" ? `<a href="#/${admin ? "admin" : "dashboard"}?mode=reset">Forgot password?</a>${!admin ? '<a href="#/dashboard?mode=signup">Create an account</a>' : ""}` : `<a href="#/${admin ? "admin" : "dashboard"}">Back to sign in</a>`}</div><div id="auth-result" aria-live="polite"></div></form></section>`;
 }
 function customerShell() {
-  return `<section class="container section">${heading("CUSTOMER DASHBOARD", `Hello, ${user.displayName || "welcome back"}.`, "A clear view of your projects, documents and next steps.")}<div class="dashboard-layout"><aside class="dashboard-sidebar"><div class="profile-avatar">${icon("user-round")}</div><strong>${esc(user.displayName || "Customer")}</strong><small>${esc(user.email)}</small>${["orders", "documents", "notifications", "profile"].map((tab) => `<button class="sidebar-link ${dashboardTab === tab ? "active" : ""}" data-action="customer-tab" data-tab="${tab}">${icon({ orders: "clipboard-list", documents: "files", notifications: "bell", profile: "user-round" }[tab])}${tab === "orders" ? "My orders" : tab[0].toUpperCase() + tab.slice(1)}</button>`).join("")}<a class="sidebar-link" href="#/contact">${icon("life-buoy")} Contact support</a><button class="sidebar-link" data-action="logout">${icon("log-out")} Sign out</button>${isAdmin ? '<a class="sidebar-link" href="#/admin">Administrator dashboard</a>' : ""}</aside><div id="dashboard-body" class="dashboard-body"><div class="loading">Loading your private workspace…</div></div></div></section>`;
+  return `<section class="container section">${heading("CUSTOMER DASHBOARD", `Welcome back, ${esc(accountName())}.`, "A clear view of your projects, documents and next steps.")}<div class="dashboard-layout"><aside class="dashboard-sidebar"><div class="profile-avatar avatar-initial"><span>${avatarInitial()}</span></div><strong>${esc(accountName())}</strong><small>${esc(user.email)}</small>${["orders", "documents", "notifications", "profile"].map((tab) => `<button class="sidebar-link ${dashboardTab === tab ? "active" : ""}" data-action="customer-tab" data-tab="${tab}">${icon({ orders: "clipboard-list", documents: "files", notifications: "bell", profile: "user-round" }[tab])}${tab === "orders" ? "My orders" : tab[0].toUpperCase() + tab.slice(1)}</button>`).join("")}<a class="sidebar-link" href="#/contact">${icon("life-buoy")} Contact support</a><button class="sidebar-link" data-action="logout">${icon("log-out")} Sign out</button>${isAdmin ? '<a class="sidebar-link" href="#/admin">Administrator dashboard</a>' : ""}</aside><div id="dashboard-body" class="dashboard-body"><div class="loading">Loading your private workspace…</div></div></div></section>`;
 }
 function empty(title, text, link = "/order", label = "Place an order") {
   return `<div class="empty-state">${icon("inbox")}<h3>${esc(title)}</h3><p>${esc(text)}</p>${link ? `<a class="btn primary" href="#${link}">${label} ${icon("arrow-right")}</a>` : ""}</div>`;
@@ -384,7 +408,7 @@ async function loadCustomer(more = false) {
   if (!body) return;
   try {
     if (dashboardTab === "profile") {
-      body.innerHTML = `<article class="panel"><h2>Your profile</h2><dl class="detail-grid"><div><dt>Full name</dt><dd>${esc(user.displayName || "Not provided")}</dd></div><div><dt>Email</dt><dd>${esc(user.email)}</dd></div><div><dt>Email verification</dt><dd>${user.emailVerified ? "Verified" : "Check your inbox for the verification link"}</dd></div><div><dt>Authentication</dt><dd>Managed securely by Firebase Authentication</dd></div></dl><button class="btn outline" data-action="account-reset">Send password reset email</button></article>`;
+      body.innerHTML = `<div class="profile-hero"><div class="profile-avatar avatar-initial"><span>${avatarInitial()}</span></div><div><span class="eyebrow">YOUR ACCOUNT</span><h2>${esc(accountName())}</h2><p>${esc(user.email || "")}</p></div></div><form id="profile-form" class="panel"><h2>Edit your details</h2><p class="muted">Your display name appears in your dashboard and helps personalise WhatsApp enquiries.</p><div class="form-grid">${field("Display name", "displayName", "text", accountName(), 'required autocomplete="name" maxlength="120"')}<label class="field"><span>Email address</span><input value="${esc(user.email || "")}" disabled><small>Email is managed securely by Firebase.</small></label></div><div class="button-row"><button class="btn primary" type="submit">Save my name ${icon("check")}</button><button class="btn outline" type="button" data-action="account-reset">Send password reset</button></div></form>${isAdmin ? `<article class="panel owner-edit-callout"><span class="service-icon">${icon("sparkles")}</span><div><h2>Your public founder profile</h2><p>Add your portrait, edit the name visitors see and manage your Instagram and X links.</p><a class="btn primary" href="#/admin?tab=profile">Open public profile editor ${icon("arrow-up-right")}</a></div></article>` : ""}`;
       hydrate();
       return;
     }
@@ -444,6 +468,7 @@ function adminShell() {
     ["services", "layers", "Services & prices"],
     ["customers", "users-round", "Customers"],
     ["content", "file-pen-line", "Website content"],
+    ["profile", "user-round", "My public profile"],
     ["settings", "settings-2", "Business settings"],
   ]
     .map(
@@ -457,27 +482,51 @@ function adminShell() {
 function adminOrderForm(o) {
   return `<form id="admin-order-form" data-id="${esc(o.id)}" data-version="${o.version || 1}" class="admin-edit"><h3>Manage this request</h3><dl class="detail-grid"><div><dt>Customer</dt><dd>${esc(o.fullName)} · ${esc(o.phone)}</dd></div><div><dt>Email</dt><dd>${esc(o.email || "Not provided")}</dd></div></dl><div class="form-grid"><label class="field"><span>Order status</span><select name="status">${STATUSES.map((s) => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></label><label class="field"><span>Payment status (manual record)</span><select name="paymentStatus">${PAYMENTS.map((s) => `<option ${s === o.paymentStatus ? "selected" : ""}>${s}</option>`).join("")}</select></label>${field("Estimated completion", "estimatedCompletion", "date", o.estimatedCompletion || "")}${field("Confirmed quotation (KSh)", "quotedPrice", "number", o.quotedPrice ?? "", 'min="0" step="1" max="10000000"')}<label class="field full"><span>Customer-visible update *</span><textarea name="message" required rows="3" maxlength="2000" placeholder="Explain the next step, quote or any change."></textarea></label><label class="field full"><span>Internal staff note (not visible to customers)</span><textarea name="internalNote" rows="3" maxlength="2000"></textarea></label></div><p class="muted fineprint">Use Accepted to accept or Cancelled to reject a request. Every change is recorded in the order history. A payment status is a manual record, not proof of a processed transaction.</p><button type="submit" class="btn primary">Save update ${icon("check")}</button></form><h3 class="history-heading">Internal history</h3><div id="internal-history"><span class="muted">Loading audit history…</span></div>`;
 }
+function trendPoints(values, w = 560, h = 150) {
+  if (!values.length) values = [0];
+  const max = Math.max(...values, 1), step = values.length > 1 ? w / (values.length - 1) : 0;
+  return values.map((v, i) => `${Math.round(i * step)},${Math.round(h - (v / max) * (h - 16) - 8)}`).join(" ");
+}
+function trendArea(values, w = 560, h = 150) {
+  const pts = trendPoints(values, w, h);
+  return `M0,${h} L${pts.replaceAll(" ", " L")} L${w},${h} Z`;
+}
+function adminDashboard(data, a) {
+  const days = a?.days || [], weekly = a?.weeks || [], months = a?.months || [], top = a?.topServices || [];
+  const dayValues = days.map((d) => d.orders), weekValues = weekly.map((d) => d.customers || 0);
+  const statuses = ["Pending", "Reviewed", "Accepted", "In Progress", "Awaiting Customer", "Completed", "Cancelled"];
+  const colors = ["#fbbf24", "#a78bfa", "#60a5fa", "#22d3ee", "#f472b6", "#34d399", "#fb7185"];
+  const totalStatus = Math.max(1, statuses.reduce((n, st) => n + (a?.statusCounts?.[st] || 0), 0));
+  let cursor = 0;
+  const donut = colors.map((c, i) => { const n = a?.statusCounts?.[statuses[i]] || 0; const start = cursor; cursor += n / totalStatus * 100; return `${c} ${start}% ${cursor}%`; }).join(", ");
+  const maxTop = Math.max(1, ...top.map((x) => x.count));
+  const kpis = [
+    ["Total orders", data.total, "clipboard-list", "across your workspace"],
+    ["New this week", a?.totals?.newWeek ?? "—", "calendar-days", "customer registrations"],
+    ["Active work", data.active, "activity", "currently in progress"],
+    ["Completed", data.completed, "badge-check", "successfully delivered"],
+    ["Customers", a?.totals?.customers ?? "—", "users-round", "accounts created"],
+  ];
+  return `<div class="admin-welcome"><div><span class="eyebrow">LIVE OPERATIONS</span><h2>Good to see you, ${esc(accountName())}.</h2><p>Here is how the lab is moving today.</p></div><div class="admin-live"><span></span> Loaded · ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div></div>
+  <div class="kpi-grid">${kpis.map(([label, value, ico, note], i) => `<article class="kpi-card kpi-${i + 1}"><div class="kpi-icon">${icon(ico)}</div><span>${label}</span><strong>${value}</strong><small>${note}</small></article>`).join("")}</div>
+  <div class="analytics-grid">
+    <article class="panel chart-panel wide"><div class="section-heading"><div><span class="eyebrow">REQUEST VOLUME</span><h3>Orders over the last 14 days</h3></div><span class="chart-total">${dayValues.reduce((x, y) => x + y, 0)} in period</span></div>${a ? `<div class="chart-wrap"><svg viewBox="0 0 560 150" role="img" aria-label="Daily order trend"><defs><linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity=".45"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs><path d="${trendArea(dayValues)}" fill="url(#areaFill)"/><polyline points="${trendPoints(dayValues)}" fill="none" stroke="#b794ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="chart-axis"><span>${days[0]?.day?.slice(5) || ""}</span><span>Today</span></div></div>` : '<div class="chart-empty">Deploy the updated backend functions to activate live trend charts.</div>'}</article>
+    <article class="panel chart-panel"><div class="section-heading"><div><span class="eyebrow">WORKLOAD</span><h3>Status mix · last 90 days</h3></div></div>${a ? `<div class="donut-row"><div class="donut" style="background:conic-gradient(${donut || "#2a2738 0 100%"})"><span><b>${a?.totals?.periodOrders || 0}</b><small>period orders</small></span></div><ul class="legend">${statuses.map((st, i) => `<li><i style="background:${colors[i]}"></i>${st}<b>${a.statusCounts?.[st] || 0}</b></li>`).join("")}</ul></div>` : '<div class="chart-empty">Status data will appear here.</div>'}</article>
+    <article class="panel chart-panel"><div class="section-heading"><div><span class="eyebrow">DEMAND</span><h3>Most requested · last 90 days</h3></div></div>${top.length ? `<div class="bar-list">${top.map((x, i) => `<div class="bar-row"><span>${esc(x.name)}</span><b>${x.count}</b><div><i style="width:${x.count / maxTop * 100}%;animation-delay:${i * .08}s"></i></div></div>`).join("")}</div>` : '<div class="chart-empty">Service demand appears after the first confirmed orders.</div>'}</article>
+    <article class="panel chart-panel"><div class="section-heading"><div><span class="eyebrow">GROWTH</span><h3>New customers by week</h3></div></div>${a ? `<div class="week-bars">${weekly.map((w, i) => `<div><span>${w.customers || 0}</span><i style="height:${(w.customers || 0) / Math.max(1, ...weekValues) * 100}%;animation-delay:${i * .06}s"></i><small>${w.label}</small></div>`).join("")}</div>` : '<div class="chart-empty">Registration trends require the analytics function.</div>'}</article>
+    <article class="panel chart-panel"><span class="eyebrow">WEEKLY REQUESTS</span><h3>Orders by week</h3><div class="bar-list">${weekly.map(w => `<div class="bar-row"><span>${esc(w.label)}</span><b>${w.orders}</b><div><i style="width:${w.orders / Math.max(1, ...weekly.map(x => x.orders)) * 100}%"></i></div></div>`).join("") || '<p class="muted">Deploy analytics to load weekly totals.</p>'}</div></article>
+    <article class="panel chart-panel"><span class="eyebrow">MONTHLY ACTIVITY</span><h3>Orders and customer registrations</h3><div class="table-wrap"><table><thead><tr><th>Month</th><th>Orders</th><th>Customers</th></tr></thead><tbody>${months.map(m => `<tr><td>${esc(m.label)}</td><td>${m.orders}</td><td>${m.customers}</td></tr>`).join("")}</tbody></table></div><p class="fineprint muted">Three calendar months; registrations represent customer records within the last 90 days.</p></article>
+  </div>
+  <article class="panel recent-panel"><div class="section-heading"><div><span class="eyebrow">ACTIVITY</span><h3>Latest requests</h3></div><a class="text-link" href="#/admin?tab=orders">Manage all orders ${icon("arrow-right")}</a></div>${ordersTable(data.recent, true)}</article>`;
+}
 async function adminView(tab = "overview") {
   const body = $("#admin-body");
   if (!body) return;
   body.innerHTML = '<div class="loading">Loading live data…</div>';
   try {
     if (tab === "overview") {
-      const data = await api.call("adminOverview");
-      body.innerHTML = `<div class="section-heading"><h2>Overview</h2><button class="btn small outline" data-action="admin-tab" data-tab="overview">Refresh ${icon("refresh-cw")}</button></div><div class="admin-stats">${[
-        ["Total orders", data.total],
-        ["Pending", data.pending],
-        ["Active", data.active],
-        ["Completed", data.completed],
-        ["Cancelled", data.cancelled],
-      ]
-        .map(
-          ([l, n]) =>
-            `<article class="panel"><span>${l}</span><strong>${n}</strong></article>`,
-        )
-        .join(
-          "",
-        )}</div><article class="panel"><h3>Latest requests</h3>${ordersTable(data.recent, true)}</article>`;
+      const [data, analytics] = await Promise.all([api.call("adminOverview"), api.call("adminAnalytics").catch(() => null)]);
+      body.innerHTML = adminDashboard(data, analytics);
     } else if (tab === "orders") {
       await loadAdminOrders();
       return;
@@ -486,10 +535,13 @@ async function adminView(tab = "overview") {
     } else if (tab === "customers") {
       await loadCustomers();
       return;
+    } else if (tab === "profile") {
+      body.innerHTML = `<div class="profile-editor-head"><div><span class="eyebrow">PUBLIC FOUNDER PROFILE</span><h2>This is what visitors see</h2><p>Your name, portrait, bio and social links appear on the About page and footer.</p></div><a class="btn small outline" href="#/about">Preview on site ${icon("arrow-up-right")}</a></div><form id="profile-form" class="panel profile-editor"><div class="form-grid">${field("Public name", "profileName", "text", settings.profileName || settings.owner, 'required maxlength="120"')}${photoEditorMarkup(settings.profilePhotoUrl)}<label class="field full"><span>Short bio</span><textarea name="profileBio" rows="4" maxlength="1000">${esc(settings.profileBio || "")}</textarea></label>${field("Instagram handle", "instagram", "text", settings.instagram || "", 'maxlength="80" placeholder="_.encrypted_soul"')}${field("X / Twitter handle", "twitter", "text", settings.twitter || "", 'maxlength="80" placeholder="devbriann"')}${field("Public email", "email", "email", settings.email || "", 'maxlength="254"')}</div><p class="muted fineprint">Enter handles without @ or a full URL. Social links are encoded safely; photos are stored through the administrator-checked upload endpoint.</p><button class="btn primary" type="submit">Publish my profile ${icon("check")}</button></form>`;
+      initPhotoEditor(body);
     } else if (tab === "content") {
       body.innerHTML = `<form id="content-form" class="panel"><h2>Website content</h2>${field("Hero headline", "heroHeadline", "text", content.heroHeadline, 'required maxlength="160"')}<label class="field"><span>Hero description</span><textarea name="heroDescription" required maxlength="600">${esc(content.heroDescription)}</textarea></label><label class="field"><span>About the business</span><textarea name="about" rows="5" required maxlength="3000">${esc(content.about)}</textarea></label><label class="field"><span>Why choose us introduction</span><textarea name="why" required maxlength="1000">${esc(content.why)}</textarea></label><p class="muted fineprint">Testimonials and business metrics remain honest placeholders until a verified publishing workflow is added. Content is rendered as plain text, never executable HTML.</p><button class="btn primary" type="submit">Save website content</button></form>`;
     } else {
-      body.innerHTML = `<form id="settings-form" class="panel"><h2>Business settings</h2><div class="form-grid">${field("Business name", "name", "text", settings.name, 'required maxlength="120"')}${field("Owner", "owner", "text", settings.owner, 'required maxlength="120"')}${field("Public profile name", "profileName", "text", settings.profileName || settings.owner, 'required maxlength="120"')}${photoEditorMarkup(settings.profilePhotoUrl)}<label class="field full"><span>Public profile bio</span><textarea name="profileBio" maxlength="1000">${esc(settings.profileBio || "")}</textarea><small>Add your own photo above. The founder badge is server-managed.</small></label>${field("Tagline", "tagline", "text", settings.tagline, 'required maxlength="160"')}${field("Location", "location", "text", settings.location, 'required maxlength="120"')}${field("WhatsApp number (international digits)", "whatsapp", "tel", settings.whatsapp, 'maxlength="20" placeholder="Not configured"')}${field("Business email", "email", "email", settings.email, 'maxlength="254" placeholder="Not configured"')}${field("Business hours", "hours", "text", settings.hours, 'maxlength="200" placeholder="Not configured"')}<label class="field"><span>Currency</span><input value="KSh" disabled><small>Prices use Kenyan shillings.</small></label></div><button class="btn primary" type="submit">Save business settings</button></form>`;
+      body.innerHTML = `<form id="settings-form" class="panel"><h2>Business settings</h2><div class="form-grid">${field("Business name", "name", "text", settings.name, 'required maxlength="120"')}${field("Owner", "owner", "text", settings.owner, 'required maxlength="120"')}${field("Public profile name", "profileName", "text", settings.profileName || settings.owner, 'required maxlength="120"')}${photoEditorMarkup(settings.profilePhotoUrl)}<label class="field full"><span>Public profile bio</span><textarea name="profileBio" maxlength="1000">${esc(settings.profileBio || "")}</textarea><small>Add your own photo above. The founder badge is server-managed.</small></label>${field("Tagline", "tagline", "text", settings.tagline, 'required maxlength="160"')}${field("Location", "location", "text", settings.location, 'required maxlength="120"')}${field("WhatsApp number (international digits)", "whatsapp", "tel", settings.whatsapp, 'maxlength="20" placeholder="Not configured"')}${field("Business email", "email", "email", settings.email, 'maxlength="254" placeholder="Not configured"')}${field("Business hours", "hours", "text", settings.hours, 'maxlength="200" placeholder="Not configured"')}${field("Instagram handle", "instagram", "text", settings.instagram || "", 'maxlength="80"')}${field("X / Twitter handle", "twitter", "text", settings.twitter || "", 'maxlength="80"')}<label class="field"><span>Currency</span><input value="KSh" disabled><small>Prices use Kenyan shillings.</small></label></div><button class="btn primary" type="submit">Save business settings</button></form>`;
       initPhotoEditor(body);
     }
     hydrate();
@@ -581,10 +633,10 @@ function render() {
       $("#main").innerHTML = authForm(true);
     else if (!isAdmin)
       $("#main").innerHTML =
-        `<section class="container section narrow">${heading("ACCESS RESTRICTED", "Administrator access required.")}<div class="notice warning">Your account does not have the server-issued administrator role.</div><a class="btn outline" href="#/dashboard">Go to customer dashboard</a></section>`;
+        `<section class="container section narrow">${heading("ADMINISTRATOR ACCESS", `Almost there, ${accountName()}.`)}<div class="notice warning">This account has not yet received the server-issued administrator role. If this is your designated owner account, activate it after the latest Firebase functions are deployed.</div><div class="button-row"><button class="btn primary" data-action="owner-retry">Activate owner access ${icon("badge-check")}</button><a class="btn outline" href="#/dashboard">Customer dashboard</a><a class="btn outline" href="#/setup">Setup guide</a></div><p class="fineprint muted">Owner approval is checked server-side against the verified email. A browser-supplied role cannot grant administration.</p></section>`;
     else {
       $("#main").innerHTML = adminShell();
-      adminView();
+      adminView(params().get("tab") || "overview");
     }
   } else
     $("#main").innerHTML = pages[path]
@@ -753,6 +805,23 @@ document.addEventListener("submit", async (e) => {
       customerCursor = null;
       customerBack = [];
       await loadCustomers();
+    } else if (form.id === "profile-form") {
+      const photo = form.elements.namedItem("displayName") ? null : await croppedPhoto();
+      if (photo) {
+        const saved = await api.call("uploadProfilePhoto", { imageBase64: photo });
+        settings.profilePhotoUrl = saved.url; clearPhotoEditor();
+      }
+      if (form.elements.namedItem("displayName")) {
+        await api.updateDisplayName(form.displayName.value.trim());
+        user = { ...user, displayName: form.displayName.value.trim() };
+        toast("Your display name has been updated.");
+        render();
+        return;
+      }
+      await api.call("saveSettings", { ...settings, ...d, profilePhotoUrl: settings.profilePhotoUrl });
+      settings = { ...settings, ...d, profilePhotoUrl: settings.profilePhotoUrl };
+      toast("Your public profile is updated. Visitors will see it on their next page load.");
+      adminView("profile");
     } else if (form.id === "admin-order-form") {
       if (!confirm("Save this change and publish the update to the customer?"))
         return;
@@ -827,7 +896,7 @@ document.addEventListener("click", async (e) => {
   }
   if (a === "remove-profile-photo") {
     if (!confirm("Remove the public founder photo?")) return;
-    await busy(el, async () => { await api.call("removeProfilePhoto"); settings.profilePhotoUrl = ""; adminView(); });
+    await busy(el, async () => { await api.call("removeProfilePhoto"); settings.profilePhotoUrl = ""; adminView($("#profile-form") ? "profile" : "settings"); });
     return;
   }
   if (a === "theme") {
@@ -895,6 +964,16 @@ document.addEventListener("click", async (e) => {
     return;
   }
   await busy(el, async () => {
+    if (a === "owner-retry") {
+      await busy(el, async () => {
+        await api.provisionOwner();
+        isAdmin = (await api.roles()).admin === true;
+        if (!isAdmin) throw new Error("Owner role was not issued. Confirm the verified owner email and updated functions.");
+        toast("Owner access activated. Welcome back.");
+        render();
+      });
+      return;
+    }
     if (a === "google-auth" || a === "google-redirect") {
       const form = $("#auth-form");
       if (form?.dataset.mode === "signup" && !form.terms.checked)

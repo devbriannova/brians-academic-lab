@@ -579,6 +579,35 @@ exports.adminOverview = call(async () => {
     recent: recent.docs.map((s) => safeOrder(s.data(), s.id)),
   };
 }, "admin");
+exports.adminAnalytics = call(async () => {
+  const DAY = 86400000, since = new Date();
+  since.setUTCDate(since.getUTCDate() - 89); since.setUTCHours(0,0,0,0);
+  const [ordersSnap, customersSnap, totalOrders, totalCustomers] = await Promise.all([
+    db.collection("orders").where("createdAt", ">=", since.toISOString()).get(),
+    db.collection("customers").where("createdAt", ">=", since.toISOString()).get(),
+    db.collection("orders").count().get(),
+    db.collection("customers").count().get(),
+  ]);
+  const stamp = (v) => v?.toDate ? v.toDate() : new Date(v || 0);
+  const orders = ordersSnap.docs.map((d) => ({ ...d.data(), when: stamp(d.data().createdAt) })).filter((o) => !Number.isNaN(o.when.getTime()));
+  const customers = customersSnap.docs.map((d) => stamp(d.data().createdAt)).filter((d) => !Number.isNaN(d.getTime()));
+  const key = (d) => d.toISOString().slice(0, 10);
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - 13 + i); return { day: key(d), orders: 0, customers: 0 }; });
+  const dayMap = new Map(days.map((d) => [d.day, d]));
+  for (const o of orders) if (dayMap.has(key(o.when))) dayMap.get(key(o.when)).orders++;
+  for (const d of customers) if (dayMap.has(key(d))) dayMap.get(key(d)).customers++;
+  const weeks = Array.from({ length: 8 }, (_, i) => { const end = new Date(); end.setHours(23,59,59,999); end.setDate(end.getDate() - (7 - i) * 7); const start = new Date(end); start.setDate(start.getDate() - 6); start.setHours(0,0,0,0); return { label: start.toLocaleDateString("en-GB", { day: "numeric", month: "short" }), orders: 0, customers: 0, start, end }; });
+  for (const o of orders) { const w = weeks.find((x) => o.when >= x.start && o.when <= x.end); if (w) w.orders++; }
+  for (const d of customers) { const w = weeks.find((x) => d >= x.start && d <= x.end); if (w) w.customers++; }
+  const months = Array.from({ length: 3 }, (_, i) => { const d = new Date(); d.setDate(1); d.setHours(0,0,0,0); d.setMonth(d.getMonth() - (2 - i)); return { label: d.toLocaleDateString("en-GB", { month: "short", year: "numeric" }), orders: 0, customers: 0, month: d.getMonth(), year: d.getFullYear() }; });
+  for (const o of orders) { const m = months.find((x) => x.month === o.when.getMonth() && x.year === o.when.getFullYear()); if (m) m.orders++; }
+  for (const d of customers) { const m = months.find((x) => x.month === d.getMonth() && x.year === d.getFullYear()); if (m) m.customers++; }
+  const serviceCounts = {}, statusCounts = {};
+  for (const o of orders) { const name = o.serviceName || o.serviceId || "Unknown"; serviceCounts[name] = (serviceCounts[name] || 0) + 1; statusCounts[o.status] = (statusCounts[o.status] || 0) + 1; }
+  const topServices = Object.entries(serviceCounts).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, count]) => ({ name, count }));
+  const weekAgo = Date.now() - 7 * DAY, monthAgo = Date.now() - 30 * DAY;
+  return { days, weeks, months, topServices, statusCounts, totals: { orders: totalOrders.data().count, customers: totalCustomers.data().count, newWeek: customers.filter((d) => d.getTime() >= weekAgo).length, newMonth: customers.filter((d) => d.getTime() >= monthAgo).length, periodOrders: orders.length }, generatedAt: new Date().toISOString() };
+}, "admin");
 exports.adminOrders = call(async (r) => {
   let q = db.collection("orders");
   if (r.data.status) {
@@ -788,6 +817,8 @@ exports.saveSettings = call(
       profileName: V.optional(d.profileName, "Profile name", 120) || V.text(d.owner, "Owner", 2, 120),
       profilePhotoUrl: photo,
       profileBio: V.optional(d.profileBio, "Profile bio", 1000),
+      instagram: V.optional(d.instagram, "Instagram", 80),
+      twitter: V.optional(d.twitter, "X handle", 80),
     });
   },
   "admin",
