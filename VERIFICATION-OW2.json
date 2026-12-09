@@ -1,0 +1,9 @@
+{
+  "build": "OW2",
+  "unitTestsPassed": 55,
+  "browserChecksPassed": 62,
+  "browserErrors": [],
+  "backendTestScope": "Eight backend-handler tests use an in-memory harness; not Firebase production or emulators.",
+  "browserScope": "Production source rendered with a controlled mock Firebase adapter; no production deployment or OAuth",
+  "liveDeploymentVerified": false
+}

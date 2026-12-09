@@ -33,6 +33,19 @@ if (action === "admin") {
   await auth.setCustomUserClaims(record.uid, { ...record.customClaims, admin: true, owner: true, verifiedOwner: true });
   await getFirestore().doc("public/settings").set({ ownerVerified: true, ownerAccountEmail: email }, { merge: true });
   console.log("Verified owner provisioned. Sign out and sign back in to refresh access.");
+} else if (action === "registrations") {
+  let pageToken, count = 0;
+  do {
+    const page = await getAuth().listUsers(1000, pageToken);
+    const users = page.users.filter(u => u.email && u.providerData.length);
+    for (let i=0; i<users.length; i+=400) {
+      const batch = getFirestore().batch();
+      users.slice(i,i+400).forEach(u => batch.set(getFirestore().doc(`registrations/${u.uid}`), {createdAt:new Date(u.metadata.creationTime).toISOString(),lastSyncedAt:new Date().toISOString()}, {merge:true}));
+      await batch.commit(); count += Math.min(400, users.length-i);
+    }
+    pageToken = page.pageToken;
+  } while (pageToken);
+  console.log(`Synced ${count} real registered accounts. Anonymous guests were excluded.`);
 } else if (action === "contact-defaults") {
   await getFirestore().doc("public/settings").set({ whatsapp: BRAND.whatsapp, email: BRAND.email }, { merge: true });
   console.log("Owner-supplied contact defaults applied; prices and profile were preserved.");

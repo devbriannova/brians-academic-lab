@@ -153,7 +153,7 @@ export const api = {
   },
   async provisionOwner() {
     ready();
-    const result = (await httpsCallable(fns, "provisionOwner")({})).data;
+    const result = (await httpsCallable(fns, "provisionOwner", { timeout: 20000 })({})).data;
     await auth.currentUser.getIdToken(true);
     return result;
   },
@@ -184,7 +184,7 @@ export const api = {
   },
   async call(name, data = {}) {
     ready();
-    return (await httpsCallable(fns, name)(data)).data;
+    return (await httpsCallable(fns, name, { timeout: 20000 })(data)).data;
   },
   async publicData() {
     ready();
@@ -250,6 +250,8 @@ export function friendlyError(error) {
     "functions/permission-denied":
       "You do not have permission to perform this action.",
     "functions/unavailable": "The server is unavailable. Please retry later.",
+    "functions/deadline-exceeded": "The backend did not respond in time. Your dashboard and local photo crop are still available. Retry after checking deployment.",
+    "functions/resource-exhausted": "Too many requests. Wait a minute and retry.",
     "functions/not-found":
       "No matching order was found, or the verification code is incorrect.",
     "functions/internal":
@@ -258,6 +260,6 @@ export function friendlyError(error) {
       "A required backend setup step is incomplete. The owner should check the deployment and database configuration.",
   };
   return (
-    messages[code] || error.message || "Something went wrong. Please try again."
+    (code === "functions/failed-precondition" && error?.message ? error.message : messages[code]) || error?.message || "Something went wrong. Please try again."
   );
 }

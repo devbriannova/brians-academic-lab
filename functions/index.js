@@ -76,9 +76,9 @@ async function limit(r, action, max = 40) {
 }
 const call = (handler, role = "user", action = "read", max = 60) =>
   onCall(options, async (r) => {
-    role === "admin" ? admin(r) : authenticated(r);
-    await limit(r, action, max);
     try {
+      role === "admin" ? admin(r) : authenticated(r);
+      await limit(r, action, max);
       return await handler(r);
     } catch (e) {
       if (e instanceof HttpsError) throw e;
@@ -87,10 +87,11 @@ const call = (handler, role = "user", action = "read", max = 60) =>
         code: e.code,
         message: e.message,
       });
-      throw new HttpsError(
-        "internal",
-        "The action could not be completed. Please retry or contact support.",
-      );
+      if (e.code === 9 || e.code === "FAILED_PRECONDITION")
+        throw new HttpsError("failed-precondition", "A Firestore index or database setup step is missing. Deploy firestore:indexes and wait for indexes to finish building; check Functions logs for the exact index.");
+      if (e.code === 7 || e.code === "PERMISSION_DENIED")
+        throw new HttpsError("failed-precondition", "The backend cannot access its database or storage. Check the deployed service account permissions in Google Cloud and Functions logs.");
+      throw new HttpsError("internal", "The backend request failed. Check Firebase Functions logs; your local profile edits have not been discarded.");
     }
   });
 function safeOrder(o, orderId, limited = false) {
@@ -584,24 +585,24 @@ exports.adminAnalytics = call(async () => {
   since.setUTCDate(since.getUTCDate() - 89); since.setUTCHours(0,0,0,0);
   const [ordersSnap, customersSnap, totalOrders, totalCustomers] = await Promise.all([
     db.collection("orders").where("createdAt", ">=", since.toISOString()).get(),
-    db.collection("customers").where("createdAt", ">=", since.toISOString()).get(),
+    db.collection("registrations").where("createdAt", ">=", since.toISOString()).get(),
     db.collection("orders").count().get(),
-    db.collection("customers").count().get(),
+    db.collection("registrations").count().get(),
   ]);
   const stamp = (v) => v?.toDate ? v.toDate() : new Date(v || 0);
   const orders = ordersSnap.docs.map((d) => ({ ...d.data(), when: stamp(d.data().createdAt) })).filter((o) => !Number.isNaN(o.when.getTime()));
   const customers = customersSnap.docs.map((d) => stamp(d.data().createdAt)).filter((d) => !Number.isNaN(d.getTime()));
   const key = (d) => d.toISOString().slice(0, 10);
-  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - 13 + i); return { day: key(d), orders: 0, customers: 0 }; });
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setUTCHours(0,0,0,0); d.setUTCDate(d.getUTCDate() - 13 + i); return { day: key(d), orders: 0, customers: 0 }; });
   const dayMap = new Map(days.map((d) => [d.day, d]));
   for (const o of orders) if (dayMap.has(key(o.when))) dayMap.get(key(o.when)).orders++;
   for (const d of customers) if (dayMap.has(key(d))) dayMap.get(key(d)).customers++;
-  const weeks = Array.from({ length: 8 }, (_, i) => { const end = new Date(); end.setHours(23,59,59,999); end.setDate(end.getDate() - (7 - i) * 7); const start = new Date(end); start.setDate(start.getDate() - 6); start.setHours(0,0,0,0); return { label: start.toLocaleDateString("en-GB", { day: "numeric", month: "short" }), orders: 0, customers: 0, start, end }; });
+  const weeks = Array.from({ length: 8 }, (_, i) => { const end = new Date(); end.setUTCHours(23,59,59,999); end.setUTCDate(end.getUTCDate() - (7 - i) * 7); const start = new Date(end); start.setUTCDate(start.getUTCDate() - 6); start.setUTCHours(0,0,0,0); return { label: start.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }), orders: 0, customers: 0, start, end }; });
   for (const o of orders) { const w = weeks.find((x) => o.when >= x.start && o.when <= x.end); if (w) w.orders++; }
   for (const d of customers) { const w = weeks.find((x) => d >= x.start && d <= x.end); if (w) w.customers++; }
-  const months = Array.from({ length: 3 }, (_, i) => { const d = new Date(); d.setDate(1); d.setHours(0,0,0,0); d.setMonth(d.getMonth() - (2 - i)); return { label: d.toLocaleDateString("en-GB", { month: "short", year: "numeric" }), orders: 0, customers: 0, month: d.getMonth(), year: d.getFullYear() }; });
-  for (const o of orders) { const m = months.find((x) => x.month === o.when.getMonth() && x.year === o.when.getFullYear()); if (m) m.orders++; }
-  for (const d of customers) { const m = months.find((x) => x.month === d.getMonth() && x.year === d.getFullYear()); if (m) m.customers++; }
+  const months = Array.from({ length: 3 }, (_, i) => { const d = new Date(); d.setUTCDate(1); d.setUTCHours(0,0,0,0); d.setUTCMonth(d.getUTCMonth() - (2 - i)); return { label: d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }), orders: 0, customers: 0, month: d.getUTCMonth(), year: d.getUTCFullYear() }; });
+  for (const o of orders) { const m = months.find((x) => x.month === o.when.getUTCMonth() && x.year === o.when.getUTCFullYear()); if (m) m.orders++; }
+  for (const d of customers) { const m = months.find((x) => x.month === d.getUTCMonth() && x.year === d.getUTCFullYear()); if (m) m.customers++; }
   const serviceCounts = {}, statusCounts = {};
   for (const o of orders) { const name = o.serviceName || o.serviceId || "Unknown"; serviceCounts[name] = (serviceCounts[name] || 0) + 1; statusCounts[o.status] = (statusCounts[o.status] || 0) + 1; }
   const topServices = Object.entries(serviceCounts).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, count]) => ({ name, count }));
@@ -826,6 +827,43 @@ exports.saveSettings = call(
   30,
 );
 
+exports.syncRegistration = call(async r => {
+  const record = await getAuth().getUser(r.auth.uid);
+  if (!record.email || !record.providerData.length) return { synced: false };
+  await db.doc(`registrations/${record.uid}`).set({
+    createdAt: new Date(record.metadata.creationTime).toISOString(),
+    lastSyncedAt: now(),
+  }, {merge:true});
+  return {synced:true};
+}, "user", "registration-sync", 10);
+exports.initializeSite = call(async () => {
+  const initial = require("./initial-catalog.json");
+  let createdServices = 0;
+  await db.runTransaction(async tx => {
+    createdServices = 0;
+    const refs = initial.services.map(s => db.doc(`services/${s.id}`));
+    const publicRefs = [db.doc("public/settings"), db.doc("public/content")];
+    const all = await Promise.all([...refs, ...publicRefs].map(ref => tx.get(ref)));
+    refs.forEach((ref, i) => { if (!all[i].exists) { const {id, ...data} = initial.services[i]; tx.create(ref, data); createdServices++; } });
+    [initial.settings, initial.content].forEach((defaults, i) => {
+      const existing = all[refs.length + i].data() || {};
+      const missing = Object.fromEntries(Object.entries(defaults).filter(([k]) => existing[k] === undefined));
+      if (Object.keys(missing).length) tx.set(publicRefs[i], missing, {merge:true});
+    });
+  });
+  return { initialized: true, createdServices };
+}, "admin", "site-initialize", 5);
+exports.savePublicProfile = call(async r => {
+  const d = r.data;
+  const handle = (value, label, pattern) => { const v = V.optional(value, label, 80).replace(/^@/, ""); if (v && !pattern.test(v)) V.fail(`Enter a valid ${label} handle, not a URL.`); return v; };
+  return publicWrite(r, "settings", {
+    profileName: V.text(d.profileName, "Public name", 2, 120),
+    profileBio: V.optional(d.profileBio, "Bio", 1000),
+    email: V.email(d.email),
+    instagram: handle(d.instagram, "Instagram", /^[A-Za-z0-9._]{1,30}$/),
+    twitter: handle(d.twitter, "X", /^[A-Za-z0-9_]{1,15}$/),
+  });
+}, "admin", "profile-publish", 20);
 exports.uploadProfilePhoto = call(async (r) => {
   const value = r.data?.imageBase64;
   if (typeof value !== "string" || !value.length || value.length > 2800000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value))

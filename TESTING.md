@@ -1,3 +1,7 @@
+# Current release: Owner Workspace 2
+
+Read **LAUNCH-NOW.md** first. It describes the new resilient dashboard, explicit portrait controls, safe initialization and exact deployment steps. Historical verification counts and older setup notes below do not establish this release is live.
+
 # Current owner/profile update
 
 See **OWNER-DASHBOARD-UPDATE.md** for the latest changes, required backend deployment and this round's actual verification results. Earlier counts below are historical.

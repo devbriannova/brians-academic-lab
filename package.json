@@ -12,7 +12,8 @@
     "emulators": "firebase emulators:start --project demo-digital-lab",
     "test:rules": "node --test test/security.emulator.mjs",
     "configure:firebase": "node scripts/configure-firebase.mjs",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "deploy:backend": "node scripts/deploy-backend.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",

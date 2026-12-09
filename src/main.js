@@ -217,6 +217,10 @@ function accountName(u = user) {
   if (!raw || /^(unknown|user|null|undefined)$/i.test(raw)) return owner ? "Dev Brian" : "Customer";
   return raw;
 }
+function designatedOwner(u = user) {
+  return !!u && !u.isAnonymous && u.emailVerified === true && String(u.email || "").toLowerCase() === "devbriannova@gmail.com";
+}
+function ownerWorkspace() { return isAdmin || designatedOwner(); }
 function avatarInitial(u = user) { return esc(accountName(u).slice(0, 1).toUpperCase()); }
 function webpageMessage(message, sender = "") {
   const name = sender.trim() || (!user?.isAnonymous ? user?.displayName?.trim() : "") || "__________";
@@ -259,7 +263,7 @@ function connectionNotice() {
 function shell() {
   const signed = user && !user.isAnonymous;
   $("#app").innerHTML =
-    `<header class="header"><div class="container nav-wrap"><a href="#/" class="brand" aria-label="Dev Brian Digital Lab home"><span class="brand-symbol">${icon("braces")}</span><span><strong>${settings.name === BRAND.name ? 'DEV BRIAN<span class="brand-purple"> DIGITAL LAB</span>' : esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><nav aria-label="Main navigation" class="desktop-nav">${nav.map(([label, path]) => `<a href="#${path}" class="${current() === path ? "active" : ""}">${label}</a>`).join("")}</nav><div class="nav-actions"><button class="icon-btn" data-action="theme" aria-label="Switch to ${theme === "dark" ? "light" : "dark"} theme">${icon(theme === "dark" ? "sun" : "moon")}</button><a href="#/dashboard" class="icon-btn account-link" aria-label="${signed ? "Customer dashboard" : "Sign in"}">${icon("user-round")}</a><a class="btn small primary nav-order" href="#/order">Place an Order ${icon("arrow-up-right")}</a><button class="icon-btn menu-toggle" data-action="menu" aria-label="Toggle navigation" aria-expanded="${menuOpen}">${icon(menuOpen ? "x" : "menu")}</button></div></div><nav aria-label="Mobile navigation" class="mobile-nav ${menuOpen ? "open" : ""}">${[...nav, ["Place an Order", "/order"], ["Customer Dashboard", "/dashboard"]].map(([l, p]) => `<a href="#${p}">${l}</a>`).join("")}</nav></header>${!configured ? `<aside class="setup-strip"><span class="container">${icon("info")} <strong>Setup preview</strong> Firebase is not connected; orders and accounts are unavailable. <a href="#/setup">Setup guide ${icon("arrow-right")}</a></span></aside>` : connectionNotice()}<main id="main" tabindex="-1"></main><footer class="footer"><div class="container footer-grid"><div><a href="#/" class="brand"><span class="brand-symbol">${icon("braces")}</span><span><strong>${esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><p>Thoughtful digital work.<br>Built around your next big idea.</p><span class="location">${icon("map-pin")} ${esc(settings.location)}</span></div><div><h3>Discover</h3><a href="#/about">About us</a><a href="#/services">Our services</a><a href="#/pricing">Pricing & quotations</a><a href="#/contact">Contact us</a></div><div><h3>Your project</h3><a href="#/order">Place an order</a><a href="#/track">Track your order</a><a href="#/dashboard">Customer dashboard</a><a href="#/terms">Terms of service</a><a href="#/privacy">Privacy policy</a><a href="#/refunds">Cancellation & refunds</a><a href="#/acceptable-use">Acceptable use</a></div><div><h3>Let’s work together</h3><p>${esc(settings.hours || "Business hours: to be configured.")}</p><div class="social-links" aria-label="Social links">${socialLinks()}</div>${wa("Hello, I would like to discuss a project.", "Start a conversation", "btn outline small")}<a href="#/admin" class="staff-link">Staff sign in ${icon("arrow-up-right")}</a></div></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(settings.name)}.</span><span>Designed with clarity. Built for possibility.</span></div></footer>${["/order", "/contact", "/admin"].includes(current()) || (!signed && current() === "/dashboard") ? "" : `<div class="floating-contact">${wa("Hello Dev Brian Digital Lab. I would like to enquire about a service.", "WhatsApp", "floating-wa")}</div>`}`;
+    `<header class="header"><div class="container nav-wrap"><a href="#/" class="brand" aria-label="Dev Brian Digital Lab home"><span class="brand-symbol">${icon("braces")}</span><span><strong>${settings.name === BRAND.name ? 'DEV BRIAN<span class="brand-purple"> DIGITAL LAB</span>' : esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><nav aria-label="Main navigation" class="desktop-nav">${nav.map(([label, path]) => `<a href="#${path}" class="${current() === path ? "active" : ""}">${label}</a>`).join("")}</nav><div class="nav-actions">${ownerWorkspace() ? `<a href="#/admin?tab=profile" class="icon-btn owner-profile-shortcut" aria-label="Upload my profile photo" title="Upload my profile photo">${icon("camera")}</a>` : ""}<button class="icon-btn" data-action="theme" aria-label="Switch to ${theme === "dark" ? "light" : "dark"} theme">${icon(theme === "dark" ? "sun" : "moon")}</button><a href="#/dashboard" class="icon-btn account-link" aria-label="${signed ? "Customer dashboard" : "Sign in"}">${icon("user-round")}</a><a class="btn small primary nav-order" href="#/order">Place an Order ${icon("arrow-up-right")}</a><button class="icon-btn menu-toggle" data-action="menu" aria-label="Toggle navigation" aria-expanded="${menuOpen}">${icon(menuOpen ? "x" : "menu")}</button></div></div><nav aria-label="Mobile navigation" class="mobile-nav ${menuOpen ? "open" : ""}">${[...nav, ["Place an Order", "/order"], ["Customer Dashboard", "/dashboard"]].map(([l, p]) => `<a href="#${p}">${l}</a>`).join("")}</nav></header>${!configured ? `<aside class="setup-strip"><span class="container">${icon("info")} <strong>Setup preview</strong> Firebase is not connected; orders and accounts are unavailable. <a href="#/setup">Setup guide ${icon("arrow-right")}</a></span></aside>` : connectionNotice()}<main id="main" tabindex="-1"></main><footer class="footer"><div class="container footer-grid"><div><a href="#/" class="brand"><span class="brand-symbol">${icon("braces")}</span><span><strong>${esc(settings.name)}</strong><small>${esc(settings.tagline)}</small></span></a><p>Thoughtful digital work.<br>Built around your next big idea.</p><span class="location">${icon("map-pin")} ${esc(settings.location)}</span></div><div><h3>Discover</h3><a href="#/about">About us</a><a href="#/services">Our services</a><a href="#/pricing">Pricing & quotations</a><a href="#/contact">Contact us</a></div><div><h3>Your project</h3><a href="#/order">Place an order</a><a href="#/track">Track your order</a><a href="#/dashboard">Customer dashboard</a><a href="#/terms">Terms of service</a><a href="#/privacy">Privacy policy</a><a href="#/refunds">Cancellation & refunds</a><a href="#/acceptable-use">Acceptable use</a></div><div><h3>Let’s work together</h3><p>${esc(settings.hours || "Business hours: to be configured.")}</p><div class="social-links" aria-label="Social links">${socialLinks()}</div>${wa("Hello, I would like to discuss a project.", "Start a conversation", "btn outline small")}<a href="#/admin" class="staff-link">Staff sign in ${icon("arrow-up-right")}</a></div></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(settings.name)}.</span><span>Designed with clarity. Built for possibility. · Build OW2</span></div></footer>${["/order", "/contact", "/admin"].includes(current()) || (!signed && current() === "/dashboard") ? "" : `<div class="floating-contact">${wa("Hello Dev Brian Digital Lab. I would like to enquire about a service.", "WhatsApp", "floating-wa")}</div>`}`;
 }
 function heading(kicker, title, text = "") {
   return `<div class="page-heading"><span class="eyebrow">${esc(kicker)}</span><h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ""}</div>`;
@@ -385,7 +389,7 @@ function authForm(admin = false) {
   return `<section class="container section auth-width">${heading(admin ? "STAFF ACCESS" : "CUSTOMER PORTAL", admin ? "The lab, behind the scenes." : mode === "signup" ? "Make your projects feel connected." : mode === "reset" ? "Let’s recover your access." : "Welcome back to the lab.", admin ? "Administrator access is verified by the backend." : "Your documents, orders and updates — in one private place.")}<form id="auth-form" class="panel auth-card" data-mode="${mode}" data-admin="${admin}">${!configured ? '<div class="notice warning">Firebase is not configured. Authentication is unavailable.</div>' : ""}${mode === "signup" ? field("Full name", "name", "text", "", 'required autocomplete="name" maxlength="120"') : ""}${field("Email address", "email", "email", "", 'required autocomplete="email" maxlength="254"')}${mode !== "reset" ? field("Password", "password", "password", "", 'required minlength="12" autocomplete="' + (mode === "signup" ? "new-password" : "current-password") + '"') : ""}${mode === "signup" ? '<p class="muted fineprint">Use at least 12 characters. Registration sends an email verification link. An account created in the same guest session keeps its existing orders.</p><label class="checkbox"><input name="terms" type="checkbox" required><span>I agree to the <a href="#/terms">terms of service</a> and acknowledge the <a href="#/privacy">privacy policy</a>.</span></label>' : ""}${mode === "login" ? `<label class="checkbox google-consent"><input name="googleConsent" type="checkbox"><span>For Google sign-in, I agree to the <a href="#/terms">terms</a> and acknowledge the <a href="#/privacy">privacy policy</a>.</span></label>` : ""}${mode !== "reset" ? `<div class="auth-orbit" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span></div><button class="btn google-btn full-btn" type="button" data-action="google-auth" ${!configured ? "disabled" : ""}><span class="google-mark" aria-hidden="true">G</span> Continue with Google</button><div class="auth-divider"><span>or use email</span></div>` : ""}<button class="btn primary full-btn" type="submit" ${!configured ? "disabled" : ""}>${mode === "signup" ? "Create account" : mode === "reset" ? "Send reset email" : "Sign in"} ${icon("arrow-right")}</button><div class="auth-links">${mode === "login" ? `<a href="#/${admin ? "admin" : "dashboard"}?mode=reset">Forgot password?</a>${!admin ? '<a href="#/dashboard?mode=signup">Create an account</a>' : ""}` : `<a href="#/${admin ? "admin" : "dashboard"}">Back to sign in</a>`}</div><div id="auth-result" aria-live="polite"></div></form></section>`;
 }
 function customerShell() {
-  return `<section class="container section">${heading("CUSTOMER DASHBOARD", `Welcome back, ${esc(accountName())}.`, "A clear view of your projects, documents and next steps.")}<div class="dashboard-layout"><aside class="dashboard-sidebar"><div class="profile-avatar avatar-initial"><span>${avatarInitial()}</span></div><strong>${esc(accountName())}</strong><small>${esc(user.email)}</small>${["orders", "documents", "notifications", "profile"].map((tab) => `<button class="sidebar-link ${dashboardTab === tab ? "active" : ""}" data-action="customer-tab" data-tab="${tab}">${icon({ orders: "clipboard-list", documents: "files", notifications: "bell", profile: "user-round" }[tab])}${tab === "orders" ? "My orders" : tab[0].toUpperCase() + tab.slice(1)}</button>`).join("")}<a class="sidebar-link" href="#/contact">${icon("life-buoy")} Contact support</a><button class="sidebar-link" data-action="logout">${icon("log-out")} Sign out</button>${isAdmin ? '<a class="sidebar-link" href="#/admin">Administrator dashboard</a>' : ""}</aside><div id="dashboard-body" class="dashboard-body"><div class="loading">Loading your private workspace…</div></div></div></section>`;
+  return `<section class="container section">${heading("CUSTOMER DASHBOARD", `Welcome back, ${esc(accountName())}.`, "A clear view of your projects, documents and next steps.")}<div class="dashboard-layout"><aside class="dashboard-sidebar"><div class="profile-avatar avatar-initial"><span>${avatarInitial()}</span></div><strong>${esc(accountName())}</strong><small>${esc(user.email)}</small>${["orders", "documents", "notifications", "profile"].map((tab) => `<button class="sidebar-link ${dashboardTab === tab ? "active" : ""}" data-action="customer-tab" data-tab="${tab}">${icon({ orders: "clipboard-list", documents: "files", notifications: "bell", profile: "user-round" }[tab])}${tab === "orders" ? "My orders" : tab[0].toUpperCase() + tab.slice(1)}</button>`).join("")}<a class="sidebar-link" href="#/contact">${icon("life-buoy")} Contact support</a><button class="sidebar-link" data-action="logout">${icon("log-out")} Sign out</button>${ownerWorkspace() ? '<a class="sidebar-link owner-shortcut" href="#/admin">Administrator dashboard</a><a class="sidebar-link owner-shortcut" href="#/admin?tab=profile">Upload my profile photo</a>' : ""}</aside><div id="dashboard-body" class="dashboard-body"><div class="loading">Loading your private workspace…</div></div></div></section>`;
 }
 function empty(title, text, link = "/order", label = "Place an order") {
   return `<div class="empty-state">${icon("inbox")}<h3>${esc(title)}</h3><p>${esc(text)}</p>${link ? `<a class="btn primary" href="#${link}">${label} ${icon("arrow-right")}</a>` : ""}</div>`;
@@ -403,19 +407,21 @@ function ordersTable(orders, admin = false) {
 }
 let customerOrders = [],
   customerPageToken = null;
+let customerViewSequence = 0;
 async function loadCustomer(more = false) {
+  const sequence = ++customerViewSequence;
   const body = $("#dashboard-body");
   if (!body) return;
   try {
     if (dashboardTab === "profile") {
-      body.innerHTML = `<div class="profile-hero"><div class="profile-avatar avatar-initial"><span>${avatarInitial()}</span></div><div><span class="eyebrow">YOUR ACCOUNT</span><h2>${esc(accountName())}</h2><p>${esc(user.email || "")}</p></div></div><form id="profile-form" class="panel"><h2>Edit your details</h2><p class="muted">Your display name appears in your dashboard and helps personalise WhatsApp enquiries.</p><div class="form-grid">${field("Display name", "displayName", "text", accountName(), 'required autocomplete="name" maxlength="120"')}<label class="field"><span>Email address</span><input value="${esc(user.email || "")}" disabled><small>Email is managed securely by Firebase.</small></label></div><div class="button-row"><button class="btn primary" type="submit">Save my name ${icon("check")}</button><button class="btn outline" type="button" data-action="account-reset">Send password reset</button></div></form>${isAdmin ? `<article class="panel owner-edit-callout"><span class="service-icon">${icon("sparkles")}</span><div><h2>Your public founder profile</h2><p>Add your portrait, edit the name visitors see and manage your Instagram and X links.</p><a class="btn primary" href="#/admin?tab=profile">Open public profile editor ${icon("arrow-up-right")}</a></div></article>` : ""}`;
+      body.innerHTML = `<div class="profile-hero"><div class="profile-avatar avatar-initial"><span>${avatarInitial()}</span></div><div><span class="eyebrow">YOUR ACCOUNT</span><h2>${esc(accountName())}</h2><p>${esc(user.email || "")}</p></div></div><form id="profile-form" class="panel"><h2>Edit your details</h2><p class="muted">Your display name appears in your dashboard and helps personalise WhatsApp enquiries.</p><div class="form-grid">${field("Display name", "displayName", "text", accountName(), 'required autocomplete="name" maxlength="120"')}<label class="field"><span>Email address</span><input value="${esc(user.email || "")}" disabled><small>Email is managed securely by Firebase.</small></label></div><div class="button-row"><button class="btn primary" type="submit">Save my name ${icon("check")}</button><button class="btn outline" type="button" data-action="account-reset">Send password reset</button></div></form>${ownerWorkspace() ? `<article class="panel owner-edit-callout"><span class="service-icon">${icon("sparkles")}</span><div><h2>Your public founder profile</h2><p>Add your portrait, edit the name visitors see and manage your Instagram and X links.</p><a class="btn primary" href="#/admin?tab=profile">Open public profile editor ${icon("arrow-up-right")}</a></div></article>` : ""}`;
       hydrate();
       return;
     }
     const data = await api.call("myOrders", {
       cursor: more ? customerPageToken : null,
     });
-    if (current() !== "/dashboard") return;
+    if (current() !== "/dashboard" || sequence !== customerViewSequence || !body.isConnected) return;
     customerOrders = more ? [...customerOrders, ...data.orders] : data.orders;
     customerPageToken = data.nextCursor;
     let html = "";
@@ -458,11 +464,13 @@ async function loadCustomer(more = false) {
         : "");
     hydrate();
   } catch (e) {
-    body.innerHTML = `<div class="notice warning">${esc(friendlyError(e))}</div><button class="btn outline" data-action="reload-customer">Retry</button>`;
+    if (sequence !== customerViewSequence || !body.isConnected) return;
+    body.innerHTML = `<article class="panel"><h2>${dashboardTab === "notifications" ? "Your notifications" : dashboardTab === "documents" ? "Your documents" : "Your orders"}</h2><p class="muted">Your account is signed in. This request failed; it does not mean your history is empty.</p></article>` + requestProblem("Could not load private history", e, "reload-customer");
+    hydrate();
   }
 }
 function adminShell() {
-  return `<section class="container section admin-section">${heading("ADMINISTRATION", "Your lab. Under control.", "Live operational data, customer requests and business settings.")}${ownerProfile()}<div class="dashboard-layout"><aside class="dashboard-sidebar">${[
+  return `<section class="container section admin-section">${heading("ADMINISTRATION", "Your lab. Under control.", "Live operational data, customer requests and business settings.")}<div class="owner-command-bar"><div><span class="eyebrow">YOUR OWNER WORKSPACE</span><h2>Dashboard, profile and launch controls</h2><p>No need to search the menus: add your portrait here.</p></div><div class="button-row"><a class="btn primary" href="#/admin?tab=profile">Upload my profile photo ${icon("camera")}</a><button class="btn outline" data-action="admin-tab" data-tab="overview">Dashboard ${icon("layout-dashboard")}</button></div></div>${!isAdmin ? '<div class="notice warning">Owner workspace is open. Server-issued administrator access is not active yet. You can prepare your profile locally; publishing and private data remain protected. Use Activate owner access below.</div>' : ''}<div class="owner-launch panel"><button class="btn primary" data-action="owner-retry">Activate owner access</button><button class="btn outline" data-action="initialize-site">Initialize live catalogue</button><a class="btn outline" href="#/setup">Deployment checklist</a><p class="fineprint muted">Initialization safely adds missing catalogue records; it never overwrites your prices or approves draft policies.</p></div><div class="dashboard-layout"><aside class="dashboard-sidebar">${[
     ["overview", "layout-dashboard", "Overview"],
     ["orders", "clipboard-list", "Orders"],
     ["services", "layers", "Services & prices"],
@@ -482,51 +490,67 @@ function adminShell() {
 function adminOrderForm(o) {
   return `<form id="admin-order-form" data-id="${esc(o.id)}" data-version="${o.version || 1}" class="admin-edit"><h3>Manage this request</h3><dl class="detail-grid"><div><dt>Customer</dt><dd>${esc(o.fullName)} · ${esc(o.phone)}</dd></div><div><dt>Email</dt><dd>${esc(o.email || "Not provided")}</dd></div></dl><div class="form-grid"><label class="field"><span>Order status</span><select name="status">${STATUSES.map((s) => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></label><label class="field"><span>Payment status (manual record)</span><select name="paymentStatus">${PAYMENTS.map((s) => `<option ${s === o.paymentStatus ? "selected" : ""}>${s}</option>`).join("")}</select></label>${field("Estimated completion", "estimatedCompletion", "date", o.estimatedCompletion || "")}${field("Confirmed quotation (KSh)", "quotedPrice", "number", o.quotedPrice ?? "", 'min="0" step="1" max="10000000"')}<label class="field full"><span>Customer-visible update *</span><textarea name="message" required rows="3" maxlength="2000" placeholder="Explain the next step, quote or any change."></textarea></label><label class="field full"><span>Internal staff note (not visible to customers)</span><textarea name="internalNote" rows="3" maxlength="2000"></textarea></label></div><p class="muted fineprint">Use Accepted to accept or Cancelled to reject a request. Every change is recorded in the order history. A payment status is a manual record, not proof of a processed transaction.</p><button type="submit" class="btn primary">Save update ${icon("check")}</button></form><h3 class="history-heading">Internal history</h3><div id="internal-history"><span class="muted">Loading audit history…</span></div>`;
 }
-function trendPoints(values, w = 560, h = 150) {
+function trendPoints(values, w = 560, h = 150, scaleMax = 0) {
   if (!values.length) values = [0];
-  const max = Math.max(...values, 1), step = values.length > 1 ? w / (values.length - 1) : 0;
+  const max = Math.max(...values, scaleMax, 1), step = values.length > 1 ? w / (values.length - 1) : 0;
   return values.map((v, i) => `${Math.round(i * step)},${Math.round(h - (v / max) * (h - 16) - 8)}`).join(" ");
 }
-function trendArea(values, w = 560, h = 150) {
-  const pts = trendPoints(values, w, h);
+function trendArea(values, w = 560, h = 150, scaleMax = 0) {
+  const pts = trendPoints(values, w, h, scaleMax);
   return `M0,${h} L${pts.replaceAll(" ", " L")} L${w},${h} Z`;
 }
-function adminDashboard(data, a) {
+function adminDashboard(data = {}, a) {
+  data = { total: "—", active: "—", completed: "—", recent: null, ...data };
   const days = a?.days || [], weekly = a?.weeks || [], months = a?.months || [], top = a?.topServices || [];
   const dayValues = days.map((d) => d.orders), weekValues = weekly.map((d) => d.customers || 0);
+  const dailyMax = Math.max(1, ...dayValues, ...days.map(d => d.customers || 0));
   const statuses = ["Pending", "Reviewed", "Accepted", "In Progress", "Awaiting Customer", "Completed", "Cancelled"];
   const colors = ["#fbbf24", "#a78bfa", "#60a5fa", "#22d3ee", "#f472b6", "#34d399", "#fb7185"];
   const totalStatus = Math.max(1, statuses.reduce((n, st) => n + (a?.statusCounts?.[st] || 0), 0));
   let cursor = 0;
+  const hasStatus = statuses.some(st => (a?.statusCounts?.[st] || 0) > 0);
   const donut = colors.map((c, i) => { const n = a?.statusCounts?.[statuses[i]] || 0; const start = cursor; cursor += n / totalStatus * 100; return `${c} ${start}% ${cursor}%`; }).join(", ");
   const maxTop = Math.max(1, ...top.map((x) => x.count));
   const kpis = [
     ["Total orders", data.total, "clipboard-list", "across your workspace"],
-    ["New this week", a?.totals?.newWeek ?? "—", "calendar-days", "customer registrations"],
+    ["New this week", a?.totals?.newWeek ?? "—", "calendar-days", "account registrations"],
     ["Active work", data.active, "activity", "currently in progress"],
     ["Completed", data.completed, "badge-check", "successfully delivered"],
-    ["Customers", a?.totals?.customers ?? "—", "users-round", "accounts created"],
+    ["Registered users", a?.totals?.customers ?? "—", "users-round", "synced account records"],
   ];
-  return `<div class="admin-welcome"><div><span class="eyebrow">LIVE OPERATIONS</span><h2>Good to see you, ${esc(accountName())}.</h2><p>Here is how the lab is moving today.</p></div><div class="admin-live"><span></span> Loaded · ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div></div>
+  return `<div class="admin-welcome"><div><span class="eyebrow">LIVE OPERATIONS</span><h2>Good to see you, ${esc(accountName())}.</h2><p>Here is how the lab is moving today.</p></div><div class="admin-live"><span></span> ${data.total === "—" ? "Awaiting connection" : "Loaded"} · ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div></div>
   <div class="kpi-grid">${kpis.map(([label, value, ico, note], i) => `<article class="kpi-card kpi-${i + 1}"><div class="kpi-icon">${icon(ico)}</div><span>${label}</span><strong>${value}</strong><small>${note}</small></article>`).join("")}</div>
   <div class="analytics-grid">
-    <article class="panel chart-panel wide"><div class="section-heading"><div><span class="eyebrow">REQUEST VOLUME</span><h3>Orders over the last 14 days</h3></div><span class="chart-total">${dayValues.reduce((x, y) => x + y, 0)} in period</span></div>${a ? `<div class="chart-wrap"><svg viewBox="0 0 560 150" role="img" aria-label="Daily order trend"><defs><linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity=".45"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs><path d="${trendArea(dayValues)}" fill="url(#areaFill)"/><polyline points="${trendPoints(dayValues)}" fill="none" stroke="#b794ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="chart-axis"><span>${days[0]?.day?.slice(5) || ""}</span><span>Today</span></div></div>` : '<div class="chart-empty">Deploy the updated backend functions to activate live trend charts.</div>'}</article>
-    <article class="panel chart-panel"><div class="section-heading"><div><span class="eyebrow">WORKLOAD</span><h3>Status mix · last 90 days</h3></div></div>${a ? `<div class="donut-row"><div class="donut" style="background:conic-gradient(${donut || "#2a2738 0 100%"})"><span><b>${a?.totals?.periodOrders || 0}</b><small>period orders</small></span></div><ul class="legend">${statuses.map((st, i) => `<li><i style="background:${colors[i]}"></i>${st}<b>${a.statusCounts?.[st] || 0}</b></li>`).join("")}</ul></div>` : '<div class="chart-empty">Status data will appear here.</div>'}</article>
+    <article class="panel chart-panel wide"><div class="section-heading"><div><span class="eyebrow">REQUEST VOLUME</span><h3>Daily orders and registrations</h3></div><span class="chart-total">${dayValues.reduce((x, y) => x + y, 0)} in period</span></div>${a ? `<div class="chart-wrap"><svg viewBox="0 0 560 150" role="img" aria-label="Daily order trend"><defs><linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity=".45"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs><path d="${trendArea(dayValues, 560, 150, dailyMax)}" fill="url(#areaFill)"/><polyline points="${trendPoints(dayValues, 560, 150, dailyMax)}" fill="none" stroke="#b794ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${trendPoints(days.map(d => d.customers || 0), 560, 150, dailyMax)}" fill="none" stroke="#5eead4" stroke-width="2" stroke-dasharray="5 4"/></svg><div class="chart-series"><span><i class="orders-key"></i>Orders</span><span><i class="registrations-key"></i>Registrations</span></div><details class="chart-data"><summary>Daily figures · last 14 days</summary><div class="table-scroll"><table><thead><tr><th>Date</th><th>Orders</th><th>Registrations</th></tr></thead><tbody>${days.map(d => `<tr><td>${esc(d.day)}</td><td>${d.orders}</td><td>${d.customers || 0}</td></tr>`).join("")}</tbody></table></div></details><div class="chart-axis"><span>${days[0]?.day?.slice(5) || ""}</span><span>Today</span></div></div>` : '<div class="chart-empty">Deploy the updated backend functions to activate live trend charts.</div>'}</article>
+    <article class="panel chart-panel"><div class="section-heading"><div><span class="eyebrow">WORKLOAD</span><h3>Status mix · last 90 days</h3></div></div>${a ? `<div class="donut-row"><div class="donut" style="background:conic-gradient(${hasStatus ? donut : "#2a2738 0 100%"})"><span><b>${a?.totals?.periodOrders || 0}</b><small>period orders</small></span></div><ul class="legend">${statuses.map((st, i) => `<li><i style="background:${colors[i]}"></i>${st}<b>${a.statusCounts?.[st] || 0}</b></li>`).join("")}</ul></div>` : '<div class="chart-empty">Status data will appear here.</div>'}</article>
     <article class="panel chart-panel"><div class="section-heading"><div><span class="eyebrow">DEMAND</span><h3>Most requested · last 90 days</h3></div></div>${top.length ? `<div class="bar-list">${top.map((x, i) => `<div class="bar-row"><span>${esc(x.name)}</span><b>${x.count}</b><div><i style="width:${x.count / maxTop * 100}%;animation-delay:${i * .08}s"></i></div></div>`).join("")}</div>` : '<div class="chart-empty">Service demand appears after the first confirmed orders.</div>'}</article>
-    <article class="panel chart-panel"><div class="section-heading"><div><span class="eyebrow">GROWTH</span><h3>New customers by week</h3></div></div>${a ? `<div class="week-bars">${weekly.map((w, i) => `<div><span>${w.customers || 0}</span><i style="height:${(w.customers || 0) / Math.max(1, ...weekValues) * 100}%;animation-delay:${i * .06}s"></i><small>${w.label}</small></div>`).join("")}</div>` : '<div class="chart-empty">Registration trends require the analytics function.</div>'}</article>
+    <article class="panel chart-panel"><div class="section-heading"><div><span class="eyebrow">GROWTH</span><h3>New registrations by week</h3></div></div>${a ? `<div class="week-bars">${weekly.map((w, i) => `<div><span>${w.customers || 0}</span><i style="height:${(w.customers || 0) / Math.max(1, ...weekValues) * 100}%;animation-delay:${i * .06}s"></i><small>${w.label}</small></div>`).join("")}</div>` : '<div class="chart-empty">Registration trends require the analytics function.</div>'}</article>
     <article class="panel chart-panel"><span class="eyebrow">WEEKLY REQUESTS</span><h3>Orders by week</h3><div class="bar-list">${weekly.map(w => `<div class="bar-row"><span>${esc(w.label)}</span><b>${w.orders}</b><div><i style="width:${w.orders / Math.max(1, ...weekly.map(x => x.orders)) * 100}%"></i></div></div>`).join("") || '<p class="muted">Deploy analytics to load weekly totals.</p>'}</div></article>
-    <article class="panel chart-panel"><span class="eyebrow">MONTHLY ACTIVITY</span><h3>Orders and customer registrations</h3><div class="table-wrap"><table><thead><tr><th>Month</th><th>Orders</th><th>Customers</th></tr></thead><tbody>${months.map(m => `<tr><td>${esc(m.label)}</td><td>${m.orders}</td><td>${m.customers}</td></tr>`).join("")}</tbody></table></div><p class="fineprint muted">Three calendar months; registrations represent customer records within the last 90 days.</p></article>
+    <article class="panel chart-panel"><span class="eyebrow">MONTHLY ACTIVITY</span><h3>Orders and registrations</h3><div class="monthly-chart" role="img" aria-label="Monthly order and registration totals">${months.map(m => { const max = Math.max(1, ...months.flatMap(x => [x.orders, x.customers])); return `<div class="monthly-group"><div class="monthly-pair"><div><b>${m.orders}</b><i class="monthly-orders" style="height:${m.orders / max * 100}%"></i></div><div><b>${m.customers}</b><i class="monthly-registrations" style="height:${m.customers / max * 100}%"></i></div></div><small>${esc(m.label)}</small></div>`; }).join("")}</div><div class="chart-series"><span><i class="orders-key"></i>Orders</span><span><i class="registrations-key"></i>Registrations</span></div><div class="table-wrap"><table><thead><tr><th>Month</th><th>Orders</th><th>Registrations</th></tr></thead><tbody>${months.map(m => `<tr><td>${esc(m.label)}</td><td>${m.orders}</td><td>${m.customers}</td></tr>`).join("")}</tbody></table></div><p class="fineprint muted">Three calendar months; verified server records of account creation within the last 90 days.</p></article>
   </div>
-  <article class="panel recent-panel"><div class="section-heading"><div><span class="eyebrow">ACTIVITY</span><h3>Latest requests</h3></div><a class="text-link" href="#/admin?tab=orders">Manage all orders ${icon("arrow-right")}</a></div>${ordersTable(data.recent, true)}</article>`;
+  <article class="panel recent-panel"><div class="section-heading"><div><span class="eyebrow">ACTIVITY</span><h3>Latest requests</h3></div><a class="text-link" href="#/admin?tab=orders">Manage all orders ${icon("arrow-right")}</a></div>${data.recent ? ordersTable(data.recent, true) : '<div class="chart-empty">Recent orders have not loaded. They are not being reported as zero.</div>'}</article>`;
+}
+let adminViewSequence = 0;
+function requestProblem(label, e, action = "admin-tab", tab = "overview") {
+  return `<article class="request-problem notice warning" role="status"><strong>${esc(label)}</strong><p>${esc(friendlyError(e))}</p><small>Error: ${esc(e?.code || "unknown")} · Check Firebase Functions logs for the underlying cause.</small><div class="button-row"><button class="btn outline small" data-action="${action}" data-tab="${esc(tab)}">Retry</button><a class="btn outline small" href="#/admin?tab=profile">Open profile uploader</a><a class="btn outline small" href="#/setup">Setup checklist</a></div></article>`;
 }
 async function adminView(tab = "overview") {
   const body = $("#admin-body");
   if (!body) return;
-  body.innerHTML = '<div class="loading">Loading live data…</div>';
+  const sequence = ++adminViewSequence;
+  document.querySelectorAll('[data-action="admin-tab"]').forEach(el => {
+    el.classList.toggle("active", el.dataset.tab === tab);
+    el.setAttribute("aria-current", el.dataset.tab === tab ? "page" : "false");
+  });
+  body.innerHTML = tab === "overview" ? adminDashboard({}, null) : '<div class="loading">Loading live data…</div>';
+  hydrate();
   try {
     if (tab === "overview") {
-      const [data, analytics] = await Promise.all([api.call("adminOverview"), api.call("adminAnalytics").catch(() => null)]);
-      body.innerHTML = adminDashboard(data, analytics);
+      const [overview, analytics] = await Promise.allSettled([api.call("adminOverview"), api.call("adminAnalytics")]);
+      if (sequence !== adminViewSequence || !body.isConnected) return;
+      body.innerHTML = (overview.status === "rejected" ? requestProblem("Order summary could not connect", overview.reason) : "") +
+        (analytics.status === "rejected" ? requestProblem("Analytics could not connect", analytics.reason) : "") +
+        adminDashboard(overview.status === "fulfilled" ? overview.value : {}, analytics.status === "fulfilled" ? analytics.value : null);
     } else if (tab === "orders") {
       await loadAdminOrders();
       return;
@@ -536,7 +560,7 @@ async function adminView(tab = "overview") {
       await loadCustomers();
       return;
     } else if (tab === "profile") {
-      body.innerHTML = `<div class="profile-editor-head"><div><span class="eyebrow">PUBLIC FOUNDER PROFILE</span><h2>This is what visitors see</h2><p>Your name, portrait, bio and social links appear on the About page and footer.</p></div><a class="btn small outline" href="#/about">Preview on site ${icon("arrow-up-right")}</a></div><form id="profile-form" class="panel profile-editor"><div class="form-grid">${field("Public name", "profileName", "text", settings.profileName || settings.owner, 'required maxlength="120"')}${photoEditorMarkup(settings.profilePhotoUrl)}<label class="field full"><span>Short bio</span><textarea name="profileBio" rows="4" maxlength="1000">${esc(settings.profileBio || "")}</textarea></label>${field("Instagram handle", "instagram", "text", settings.instagram || "", 'maxlength="80" placeholder="_.encrypted_soul"')}${field("X / Twitter handle", "twitter", "text", settings.twitter || "", 'maxlength="80" placeholder="devbriann"')}${field("Public email", "email", "email", settings.email || "", 'maxlength="254"')}</div><p class="muted fineprint">Enter handles without @ or a full URL. Social links are encoded safely; photos are stored through the administrator-checked upload endpoint.</p><button class="btn primary" type="submit">Publish my profile ${icon("check")}</button></form>`;
+      body.innerHTML = `<div class="profile-editor-head"><div><span class="eyebrow">PUBLIC FOUNDER PROFILE</span><h2>This is what visitors see</h2><p>Your name, portrait, bio and social links appear on the About page and footer.</p></div><a class="btn small outline" href="#/about">Preview on site ${icon("arrow-up-right")}</a></div><form id="profile-form" class="panel profile-editor"><div class="form-grid">${field("Public name", "profileName", "text", settings.profileName || settings.owner, 'required maxlength="120"')}${photoEditorMarkup(settings.profilePhotoUrl)}<label class="field full"><span>Short bio</span><textarea name="profileBio" rows="4" maxlength="1000">${esc(settings.profileBio || "")}</textarea></label>${field("Instagram handle", "instagram", "text", settings.instagram || "", 'maxlength="80" placeholder="_.encrypted_soul"')}${field("X / Twitter handle", "twitter", "text", settings.twitter || "", 'maxlength="80" placeholder="devbriann"')}${field("Public email", "email", "email", settings.email || "", 'maxlength="254"')}</div><p class="muted fineprint">Enter handles without @ or a full URL. Social links are encoded safely; photos are stored through the administrator-checked upload endpoint.</p><button class="btn primary" type="submit">Publish my profile ${icon("check")}</button><div id="profile-save-result" aria-live="polite"></div></form>`;
       initPhotoEditor(body);
     } else if (tab === "content") {
       body.innerHTML = `<form id="content-form" class="panel"><h2>Website content</h2>${field("Hero headline", "heroHeadline", "text", content.heroHeadline, 'required maxlength="160"')}<label class="field"><span>Hero description</span><textarea name="heroDescription" required maxlength="600">${esc(content.heroDescription)}</textarea></label><label class="field"><span>About the business</span><textarea name="about" rows="5" required maxlength="3000">${esc(content.about)}</textarea></label><label class="field"><span>Why choose us introduction</span><textarea name="why" required maxlength="1000">${esc(content.why)}</textarea></label><p class="muted fineprint">Testimonials and business metrics remain honest placeholders until a verified publishing workflow is added. Content is rendered as plain text, never executable HTML.</p><button class="btn primary" type="submit">Save website content</button></form>`;
@@ -546,18 +570,22 @@ async function adminView(tab = "overview") {
     }
     hydrate();
   } catch (e) {
-    body.innerHTML = `<div class="notice warning">${esc(friendlyError(e))}</div><button class="btn outline" data-action="admin-tab" data-tab="${tab}">Retry</button>`;
+    if (sequence !== adminViewSequence || !body.isConnected) return;
+    body.innerHTML = requestProblem("This section could not connect", e, "admin-tab", tab);
+    hydrate();
   }
 }
 async function loadAdminOrders() {
+  const sequence = adminViewSequence;
+  const body = $("#admin-body");
   const data = await api.call("adminOrders", {
     search: adminSearch,
     status: adminFilter,
     sort: adminSort,
     cursor: adminCursor,
   });
-  if (!$("#admin-body")) return;
-  $("#admin-body").innerHTML =
+  if (!body?.isConnected || sequence !== adminViewSequence) return;
+  body.innerHTML =
     `<article class="panel"><div class="section-heading"><h2>Order management</h2><span class="muted">${data.orders.length} in this page</span></div><form id="admin-filter" class="filter-bar"><input type="search" name="search" placeholder="Search reference, name, email or phone" value="${esc(adminSearch)}" aria-label="Search orders"><select name="status" aria-label="Filter by status"><option value="">All statuses</option>${STATUSES.map((s) => `<option ${s === adminFilter ? "selected" : ""}>${s}</option>`).join("")}</select><select name="sort" aria-label="Sort orders"><option value="desc" ${adminSort === "desc" ? "selected" : ""}>Newest first</option><option value="asc" ${adminSort === "asc" ? "selected" : ""}>Oldest first</option></select><button class="btn small primary" type="submit">Apply</button></form><p class="muted fineprint">Search matches the beginning of a reference, name, email or phone. Every page is limited to 20 orders.</p>${ordersTable(data.orders, true)}<div class="pagination"><button class="btn small outline" data-action="admin-prev" ${!adminBack.length ? "disabled" : ""}>${icon("arrow-left")} Previous</button><button class="btn small outline" data-action="admin-next" data-cursor="${esc(data.nextCursor || "")}" ${!data.nextCursor ? "disabled" : ""}>Next ${icon("arrow-right")}</button></div></article>`;
   hydrate();
 }
@@ -565,6 +593,8 @@ let customerCursor = null,
   customerBack = [],
   customerSearch = "";
 async function loadCustomers() {
+  const sequence = adminViewSequence;
+  const body = $("#admin-body");
   const data = await api.call("adminCustomers", {
     cursor: customerCursor,
     search: customerSearch,
@@ -631,7 +661,7 @@ function render() {
   } else if (path === "/admin") {
     if (!user || user.isAnonymous || params().has("mode"))
       $("#main").innerHTML = authForm(true);
-    else if (!isAdmin)
+    else if (!ownerWorkspace())
       $("#main").innerHTML =
         `<section class="container section narrow">${heading("ADMINISTRATOR ACCESS", `Almost there, ${accountName()}.`)}<div class="notice warning">This account has not yet received the server-issued administrator role. If this is your designated owner account, activate it after the latest Firebase functions are deployed.</div><div class="button-row"><button class="btn primary" data-action="owner-retry">Activate owner access ${icon("badge-check")}</button><a class="btn outline" href="#/dashboard">Customer dashboard</a><a class="btn outline" href="#/setup">Setup guide</a></div><p class="fineprint muted">Owner approval is checked server-side against the verified email. A browser-supplied role cannot grant administration.</p></section>`;
     else {
@@ -661,6 +691,8 @@ async function busy(button, fn) {
   try {
     return await fn();
   } catch (e) {
+    const result = button?.closest("#profile-form")?.querySelector("#profile-save-result");
+    if (result) result.innerHTML = `<div class="notice warning"><strong>Profile was not fully published.</strong><p>${esc(friendlyError(e))}</p><small>Error: ${esc(e?.code || "unknown")}. Your form remains open. If the photo upload already completed, the server retains that photo.</small></div>`;
     toast(friendlyError(e), true);
   } finally {
     if (button?.isConnected) {
@@ -806,6 +838,11 @@ document.addEventListener("submit", async (e) => {
       customerBack = [];
       await loadCustomers();
     } else if (form.id === "profile-form") {
+      if (!form.elements.namedItem("displayName") && !isAdmin) {
+        await api.provisionOwner();
+        isAdmin = (await api.roles()).admin === true;
+        if (!isAdmin) throw new Error("Administrator access is not active. Your local photo crop is unchanged.");
+      }
       const photo = form.elements.namedItem("displayName") ? null : await croppedPhoto();
       if (photo) {
         const saved = await api.call("uploadProfilePhoto", { imageBase64: photo });
@@ -818,7 +855,7 @@ document.addEventListener("submit", async (e) => {
         render();
         return;
       }
-      await api.call("saveSettings", { ...settings, ...d, profilePhotoUrl: settings.profilePhotoUrl });
+      await api.call("savePublicProfile", d);
       settings = { ...settings, ...d, profilePhotoUrl: settings.profilePhotoUrl };
       toast("Your public profile is updated. Visitors will see it on their next page load.");
       adminView("profile");
@@ -864,10 +901,14 @@ document.addEventListener("submit", async (e) => {
   });
 });
 async function showAdminOrder(id) {
+  const sequence = ++adminViewSequence;
+  const body = $("#admin-body");
   const o = await api.call("getOrder", { orderId: id });
-  $("#admin-body").innerHTML = orderDetails(o, true);
+  if (!body?.isConnected || sequence !== adminViewSequence) return;
+  body.innerHTML = orderDetails(o, true);
   hydrate();
   const history = await api.call("orderHistory", { orderId: id });
+  if (!body.isConnected || sequence !== adminViewSequence || !$("#internal-history")) return;
   $("#internal-history").innerHTML = history.entries.length
     ? `<ol class="timeline">${history.entries.map((h) => `<li><strong>${esc(h.status)} · ${fmtDate(h.at)}</strong><span>${esc(h.message)}</span>${h.internalNote ? `<span class="internal-note">Staff only: ${esc(h.internalNote)}</span>` : ""}<small>Actor: ${esc(h.actor)}</small></li>`).join("")}</ol>`
     : '<p class="muted">No audit entries.</p>';
@@ -964,13 +1005,23 @@ document.addEventListener("click", async (e) => {
     return;
   }
   await busy(el, async () => {
+    if (a === "initialize-site") {
+      await busy(el, async () => {
+        if (!isAdmin) { await api.provisionOwner(); isAdmin = (await api.roles()).admin === true; }
+        const result = await api.call("initializeSite");
+        await refreshPublic(false);
+        toast(`Catalogue initialized: ${result.createdServices} missing services added. Your prices were preserved.`);
+        render();
+      });
+      return;
+    }
     if (a === "owner-retry") {
       await busy(el, async () => {
         await api.provisionOwner();
         isAdmin = (await api.roles()).admin === true;
         if (!isAdmin) throw new Error("Owner role was not issued. Confirm the verified owner email and updated functions.");
         toast("Owner access activated. Welcome back.");
-        render();
+        if (!$("#profile-form")) render();
       });
       return;
     }
@@ -1036,6 +1087,7 @@ document.addEventListener("click", async (e) => {
     } else if (a === "admin-tab") {
       adminCursor = null;
       adminBack = [];
+      history.replaceState(null, "", `#/admin?tab=${encodeURIComponent(el.dataset.tab)}`);
       await adminView(el.dataset.tab);
     } else if (a === "admin-order") {
       await showAdminOrder(el.dataset.id);
@@ -1128,7 +1180,7 @@ async function refreshPublic(repaint = true) {
   if (!configured) return;
   try {
     catalogueState = "loading";
-    if (repaint && !$("#auth-form")) render();
+    if (repaint && !$("#auth-form") && !$("#profile-form") && !$("#settings-form") && !$("#order-form")) render();
     const live = await api.publicData();
     if (live.services.length !== 10 || !live.settings || !live.content)
       throw new Error("Database not seeded. Complete the setup guide.");
@@ -1142,13 +1194,13 @@ async function refreshPublic(repaint = true) {
     content = { ...INITIAL_CONTENT, ...live.content };
     catalogReady = true;
     catalogueState = "ready";
-    if (repaint && !$("#auth-form")) render();
+    if (repaint && !$("#auth-form") && !$("#profile-form") && !$("#settings-form") && !$("#order-form")) render();
   } catch (e) {
     catalogReady = false;
     catalogueState = "error";
     catalogueProblem = catalogueIssue(e);
     console.warn("Public catalogue load failed", { code: e?.code || "catalogue/not-seeded", message: e?.message });
-    if (repaint && !$("#auth-form")) render();
+    if (repaint && !$("#auth-form") && !$("#profile-form") && !$("#settings-form") && !$("#order-form")) render();
   }
 }
 render();
@@ -1158,6 +1210,9 @@ api.completeGoogleRedirect().catch((e) => toast(friendlyError(e), true));
 api.watchAuth(async (next) => {
   user = next;
   isAdmin = false;
+  if (next && !next.isAnonymous) api.call("syncRegistration").catch(e => console.warn("Registration sync unavailable", {code:e?.code || "unknown"}));
+  // Show the designated owner's tools immediately, not after network requests.
+  if (designatedOwner(next) && ["/dashboard", "/admin"].includes(current()) && !$("#profile-form")) render();
   try {
     let claims = await api.roles();
     if (
@@ -1183,7 +1238,8 @@ api.watchAuth(async (next) => {
   } catch {}
   if (
     ["/dashboard", "/admin"].includes(current()) &&
-    (next || !$("#auth-form"))
+    (next || !$("#auth-form")) &&
+    user?.uid === next?.uid && !$("#profile-form") && !$("#settings-form")
   )
     render();
 });
